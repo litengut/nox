@@ -6,11 +6,12 @@
  * beats plain utilities.
  */
 
+/** One page in the sidebar's sideways scroller: a space, or the Library's slot. */
+export const page =
+  "flex h-full min-w-0 flex-[0_0_100%] snap-start snap-always flex-col px-gap [contain:layout_style]";
+
 /** The hairline edge that lets a field hold its shape on the gradient. */
 export const fieldEdge = "shadow-[inset_0_0_0_0.5px_var(--field-edge)]";
-
-/** A focused field: the active pill with a soft accent ring. */
-export const fieldGlow = "shadow-[var(--active-shadow),0_0_0_2px_var(--accent-soft)]";
 
 /**
  * The line showing where a dragged item lands, on elements that set

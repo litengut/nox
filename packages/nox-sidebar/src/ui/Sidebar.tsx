@@ -21,7 +21,6 @@ import { NoxLogo } from "@nox/ui/NoxLogo";
 import { Button } from "@nox/ui/Button";
 import { cn } from "@nox/ui/cn";
 import { Icon } from "@nox/ui/Icon";
-import { Panel } from "@nox/ui/Panel";
 import { isUnclaimedEscape } from "@nox/ui/keys";
 import { titleWithKey } from "@nox/core/commands";
 import { isMac } from "@nox/ui/Kbd";
@@ -42,8 +41,18 @@ import {
   transitionSpaceTint,
   type Tint,
 } from "../tint";
-import { fieldEdge } from "./styles";
+import { fieldEdge, page } from "./styles";
 import "./sidebar.css";
+
+/**
+ * The docked sidebar is laid out as three panels: the top (search,
+ * Essentials), one per space page in the middle (it is part of the page, so it
+ * slides with the space swipe), and the bottom (sync status, space switcher).
+ * Each sits 8px from the window edges and from its neighbors, matching the gap
+ * to the content card. They paint nothing: the window's gradient shows under
+ * the rows. The narrow rail drops the layout entirely.
+ */
+const panel = "mx-gap flex flex-none flex-col gap-1.5 p-1.5";
 
 /** The handle on the sidebar's edge; a line shows on hover and while dragging. */
 const resizer =
@@ -1027,7 +1036,7 @@ export function Sidebar(props: { state: SidebarState }) {
           }}
         >
           <MenuContextTrigger
-            class="sidebar-inner"
+            class="flex h-full min-h-0 flex-col"
             tabindex={0}
             onContextMenu={(event) =>
               state.setContext(contextTargetOf(event.target))
@@ -1071,15 +1080,15 @@ export function Sidebar(props: { state: SidebarState }) {
               </div>
             </Show>
 
-            <Panel as="header" class="sidebar-top">
+            <header class={railed() ? undefined : panel}>
               <Show when={!railShown()}>
                 <SearchBox />
               </Show>
               <Essentials />
-            </Panel>
+            </header>
 
-            <div class="viewport" ref={viewport}>
-              <div class="page library-trigger-page" aria-hidden="true" />
+            <div class="relative flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-none group-data-collapsed/sidebar:overflow-x-hidden" ref={viewport}>
+              <div class={page} aria-hidden="true" />
               <For each={services.spaces.state().spaces} keyed={(space) => space.id}>
                 {(space, index) => (
                   <SpacePage
@@ -1090,7 +1099,7 @@ export function Sidebar(props: { state: SidebarState }) {
               </For>
             </div>
 
-            <Panel as="footer" class="sidebar-bottom">
+            <footer class={railed() ? undefined : `${panel} mb-gap`}>
               <Show when={!railShown()}>
                 <SyncFooter />
               </Show>
@@ -1136,7 +1145,7 @@ export function Sidebar(props: { state: SidebarState }) {
                   <Icon icon={Plus} size={16} />
                 </Button>
               </div>
-            </Panel>
+            </footer>
           </MenuContextTrigger>
           <SidebarMenu controller={menu} />
         </Menu>

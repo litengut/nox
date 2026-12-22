@@ -8,13 +8,20 @@ import { customFolder } from "@nox/query/customQueries";
 import { customQuery, foldersOf } from "@nox/query/savedQueries";
 import { cn } from "@nox/ui/cn";
 import { Icon } from "@nox/ui/Icon";
-import { Panel } from "@nox/ui/Panel";
 import { titleWithKey } from "@nox/core/commands";
 import { spaceIconNode } from "../model";
 import { QueryFolder } from "./QueryFolders";
 import { useSidebar } from "../state";
 import { TabRow } from "./TabRow";
-import { dropHint, fieldEdge, railFade, row, rowIcon, rowLabel } from "./styles";
+import {
+  dropHint,
+  fieldEdge,
+  page,
+  railFade,
+  row,
+  rowIcon,
+  rowLabel,
+} from "./styles";
 
 /** The new-note row is a soft field, like Dia's New Tab button. */
 const newRow =
@@ -113,15 +120,15 @@ export function SpacePage(props: { space: Space; current: boolean }) {
 
   return (
     <section
-      class="page"
+      class={page}
       aria-label={`${props.space.name} space`}
       aria-hidden={props.current ? undefined : "true"}
       inert={!props.current}
       data-current={props.current ? "" : undefined}
     >
-      <Panel class="page-card">
+      <div class="group-not-data-railed/sidebar:my-gap group-not-data-railed/sidebar:flex group-not-data-railed/sidebar:min-h-0 group-not-data-railed/sidebar:flex-1 group-not-data-railed/sidebar:flex-col group-not-data-railed/sidebar:overflow-hidden group-not-data-railed/sidebar:px-1.5 group-not-data-railed/sidebar:pt-1.5">
         <Show when={state.renamingSpace() === props.space.id}>
-          <header class="page-header">
+          <header class="flex h-[30px] flex-none items-center gap-2 px-2.5 text-fg-muted group-data-collapsed/sidebar:justify-center group-data-collapsed/sidebar:px-0">
             <Icon icon={spaceIconNode(props.space.icon)} size={15} class={rowIcon} />
             <SpaceNameInput
               name={props.space.name}
@@ -133,7 +140,13 @@ export function SpacePage(props: { space: Space; current: boolean }) {
           </header>
         </Show>
 
-        <div class="page-scroll scroll-on-move" ref={scroller}>
+        {/* Contains only vertical overscroll. Containing both axes stopped
+            sideways swipes over the list (tags, note titles) from reaching the
+            pages' scroller, so spaces could only be switched from empty areas. */}
+        <div
+          class="scroll-on-move flex min-h-0 flex-1 flex-col gap-px overflow-x-hidden overflow-y-auto overscroll-y-contain pb-2 *:flex-none"
+          ref={scroller}
+        >
           <button
             type="button"
             class={cn(row, "in-data-[tabs=horizontal]:hidden")}
@@ -165,7 +178,7 @@ export function SpacePage(props: { space: Space; current: boolean }) {
           </button>
 
           <section
-            class="pinned-area"
+            class="flex flex-col gap-px data-drop-target:rounded-md data-drop-target:shadow-[inset_0_0_0_1.5px_var(--accent)]"
             aria-label="Pinned notes"
             data-drop-target={
               state.dropTarget() === "pin" && canDropPin() ? "" : undefined
@@ -206,9 +219,11 @@ export function SpacePage(props: { space: Space; current: boolean }) {
 
           <div class={separator} role="separator" />
 
+          {/* With the tabs on top, the open tabs stay mounted but hidden: the
+              strip above the content shows them (and All notes). */}
           <section
             ref={tabsSection}
-            class="tabs-area"
+            class="flex min-h-0 flex-col gap-px in-data-[tabs=horizontal]:hidden"
             aria-label="Open notes"
             onDragOver={(event) => {
               if (!canDropUnpin()) return;
@@ -223,7 +238,7 @@ export function SpacePage(props: { space: Space; current: boolean }) {
               state.endDrag();
             }}
           >
-            <nav class="tabs" aria-label="Open notes">
+            <nav class="flex flex-col gap-px" aria-label="Open notes">
               <For each={tabIds()}>
                 {(id, index) => (
                   <TabRow
@@ -251,7 +266,7 @@ export function SpacePage(props: { space: Space; current: boolean }) {
 
           <Show when={!state.railShown() && foldersOf(props.space).length > 0}>
             <div class={separator} role="separator" />
-            <section class="tags-area" aria-label="Saved tag queries">
+            <section class="flex flex-col gap-px" aria-label="Saved tag queries">
               <For each={foldersOf(props.space)} keyed={(query) => query.expression}>
                 {(query) => (
                   <Show
@@ -281,7 +296,7 @@ export function SpacePage(props: { space: Space; current: boolean }) {
             </section>
           </Show>
         </div>
-      </Panel>
+      </div>
     </section>
   );
 }

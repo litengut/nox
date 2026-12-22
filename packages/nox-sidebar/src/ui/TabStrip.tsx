@@ -218,7 +218,7 @@ function StripTab(props: {
         when={!renaming()}
         fallback={
           <TitleInput
-            class="mx-1.5 my-0 text-[12.5px]"
+            class="mx-1.5 my-0 text-[12.5px] leading-[1.3]"
             title={props.tab.title}
             onDone={(next) => {
               state.setRenamingId(null);
