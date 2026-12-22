@@ -58,6 +58,10 @@ import { useSidebar } from "../state";
 import { spaceTint } from "../tint";
 import { useServices } from "@nox/core/extensions";
 
+/** A dot in a theme's color; set `--sw-h` and `--sw-c`. */
+const themeSwatch =
+  "inline-block size-[13px] flex-none rounded-full bg-[linear-gradient(135deg,oklch(0.9_calc(var(--sw-c)_*_1.1)_var(--sw-h)),oklch(0.7_calc(var(--sw-c)_*_2.4)_calc(var(--sw-h)_+_28)))] shadow-[inset_0_0_0_1px_oklch(0_0_0_/_14%)]";
+
 /** The sidebar's context menu: what's offered depends on the row under the pointer. */
 export function SidebarMenu(props: {
   controller: { close: () => boolean };
@@ -120,12 +124,12 @@ export function SidebarMenu(props: {
                 Change icon
                 <Icon icon={ChevronRight} size={14} class="menu-chevron" />
               </MenuSubTrigger>
-              <MenuSubContent class="icon-menu">
+              <MenuSubContent class="grid! min-w-0! grid-cols-[repeat(4,34px)] gap-0.5">
                 <For each={spaceIcons}>
                   {(name) => (
                     <MenuItem
                       value={`icon-${name}`}
-                      class="icon-menu-item"
+                      class="justify-center data-selected:shadow-[inset_0_0_0_1.5px_var(--accent)]"
                       aria-label={name}
                       title={name}
                       data-selected={current().icon === name ? "" : undefined}
@@ -148,7 +152,7 @@ export function SidebarMenu(props: {
               <MenuSubTrigger>
                 <MenuIcon>
                   <span
-                    class="theme-swatch"
+                    class={themeSwatch}
                     style={`--sw-h:${spaceTint(current()).h};--sw-c:${spaceTint(current()).c}`}
                   />
                 </MenuIcon>
@@ -169,7 +173,7 @@ export function SidebarMenu(props: {
                     >
                       <MenuIcon>
                         <span
-                          class="theme-swatch"
+                          class={themeSwatch}
                           style={`--sw-h:${spaceThemes[name].h};--sw-c:${spaceThemes[name].c}`}
                         />
                       </MenuIcon>
@@ -320,7 +324,7 @@ export function SidebarMenu(props: {
                   <MenuIcon icon={action.icon} />
                   {action.label}
                   <Show when={action.shortcut}>
-                    {(key) => <Kbd class="menu-kbd">{shortcutLabel(key().toUpperCase())}</Kbd>}
+                    {(key) => <Kbd class="ms-auto">{shortcutLabel(key().toUpperCase())}</Kbd>}
                   </Show>
                 </MenuItem>
               )}
@@ -419,7 +423,7 @@ export function SidebarMenu(props: {
                     <MenuIcon icon={action.icon} />
                     {action.label}
                     <Show when={action.shortcut}>
-                      {(key) => <Kbd class="menu-kbd">{shortcutLabel(key().toUpperCase())}</Kbd>}
+                      {(key) => <Kbd class="ms-auto">{shortcutLabel(key().toUpperCase())}</Kbd>}
                     </Show>
                   </MenuItem>
                 )}
@@ -469,17 +473,17 @@ export function SidebarMenu(props: {
         >
           <MenuIcon icon={SquarePen} />
           New note
-          <Kbd class="menu-kbd">{services.commands.keyLabel("notes.newCanvas")}</Kbd>
+          <Kbd class="ms-auto">{services.commands.keyLabel("notes.newCanvas")}</Kbd>
         </MenuItem>
         <MenuItem value="all-notes" onSelect={() => services.spaces.open(null)}>
           <MenuIcon icon={LayoutGrid} />
           All notes
-          <Kbd class="menu-kbd">{services.commands.keyLabel("workbench.allNotes")}</Kbd>
+          <Kbd class="ms-auto">{services.commands.keyLabel("workbench.allNotes")}</Kbd>
         </MenuItem>
         <MenuItem value="search-tags" onSelect={() => state.focusSearch()}>
           <MenuIcon icon={Search} />
           Search
-          <Kbd class="menu-kbd">{services.commands.keyLabel("workbench.palette")}</Kbd>
+          <Kbd class="ms-auto">{services.commands.keyLabel("workbench.palette")}</Kbd>
         </MenuItem>
         <MenuItem
           value="collapse-sidebar"
@@ -487,21 +491,21 @@ export function SidebarMenu(props: {
         >
           <MenuIcon icon={services.sidebar.collapsed() ? PanelLeftOpen : PanelLeftClose} />
           {services.sidebar.collapsed() ? "Expand sidebar" : "Collapse sidebar"}
-          <Kbd class="menu-kbd">{services.commands.keyLabel("sidebar.toggleCollapsed")}</Kbd>
+          <Kbd class="ms-auto">{services.commands.keyLabel("sidebar.toggleCollapsed")}</Kbd>
         </MenuItem>
         <MenuItem value="toggle-sidebar" onSelect={() => services.sidebar.toggleCompact()}>
           <MenuIcon icon={PanelLeft} />
           {services.sidebar.mode() === "compact"
             ? "Disable compact mode"
             : "Enable compact mode"}
-          <Kbd class="menu-kbd">{services.commands.keyLabel("sidebar.toggleCompact")}</Kbd>
+          <Kbd class="ms-auto">{services.commands.keyLabel("sidebar.toggleCompact")}</Kbd>
         </MenuItem>
         <MenuItem value="toggle-tab-layout" onSelect={() => services.sidebar.toggleTabLayout()}>
           <MenuIcon icon={PanelTop} />
           {services.sidebar.tabLayout() === "horizontal"
             ? "Show tabs in sidebar"
             : "Show tabs on top"}
-          <Kbd class="menu-kbd">{shortcutLabel("Shift+H")}</Kbd>
+          <Kbd class="ms-auto">{shortcutLabel("Shift+H")}</Kbd>
         </MenuItem>
         <MenuItem value="add-tag" onSelect={() => services.tags.promptAddTag()}>
           <MenuIcon icon={Tags} />

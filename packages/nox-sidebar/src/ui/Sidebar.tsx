@@ -19,6 +19,7 @@ import { createSignal } from "solid-js";
 import { SyncFooter } from "./SyncFooter";
 import { NoxLogo } from "@nox/ui/NoxLogo";
 import { Button } from "@nox/ui/Button";
+import { cn } from "@nox/ui/cn";
 import { Icon } from "@nox/ui/Icon";
 import { Panel } from "@nox/ui/Panel";
 import { isUnclaimedEscape } from "@nox/ui/keys";
@@ -41,7 +42,12 @@ import {
   transitionSpaceTint,
   type Tint,
 } from "../tint";
+import { fieldEdge } from "./styles";
 import "./sidebar.css";
+
+/** The handle on the sidebar's edge; a line shows on hover and while dragging. */
+const resizer =
+  "fixed inset-y-0 left-[calc(var(--sidebar-w,248px)_-_4px)] z-26 w-2 cursor-col-resize app-no-drag [transition:left_var(--sidebar-motion,280ms)] in-data-resizing:transition-none after:absolute after:inset-y-3 after:left-[3px] after:w-0.5 after:rounded-[2px] after:bg-accent after:opacity-0 after:transition-opacity after:duration-140 hover:after:opacity-55 focus-visible:after:opacity-55 in-data-resizing:after:opacity-100!";
 import { useServices } from "@nox/core/extensions";
 import { appBranch } from "@nox/core/branch";
 
@@ -68,7 +74,6 @@ function NavButtons(props: { collapsed?: boolean }) {
       <Button
         variant="ghost"
         size="icon-sm"
-        class="nav-toggle"
         aria-label={collapsed() ? "Expand sidebar" : "Collapse sidebar"}
         aria-expanded={collapsed() ? "false" : "true"}
         aria-controls="note-sidebar"
@@ -84,12 +89,23 @@ function NavButtons(props: { collapsed?: boolean }) {
         <Icon icon={collapsed() ? PanelLeftOpen : PanelLeftClose} size={16} />
       </Button>
       <Show when={!props.collapsed}>
-        <span class="titlebar-spacer">
-          <span class="titlebar-brand">
-            <NoxLogo class="titlebar-logo" />
+        {/* The logo is centered, with the branch beside it. When the space
+            right of the logo is too narrow for the branch, the logo moves
+            left to make room. */}
+        <span class="@container grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-x-1.5">
+          <span
+            class={`col-start-2 inline-flex h-[26px] flex-none items-center rounded-[9px] bg-field px-[9px] py-[5px] ${fieldEdge}`}
+          >
+            <NoxLogo class="aspect-[712/278] h-4 w-auto flex-none text-fg-muted" />
           </span>
           <Show when={appBranch}>
-            <span class="branch" title={`Branch ${appBranch}`}>
+            {/* Low beside the logo box, on the logo's baseline (the box's 5px
+                padding plus 1px). Its width stops at the space left by the
+                logo box (59px) and the two column gaps. */}
+            <span
+              class="col-start-3 mb-1.5 inline-flex max-w-[calc(100cqw_-_71px)] items-center gap-1 self-end justify-self-start overflow-hidden text-[10.5px] leading-[1.2] text-ellipsis whitespace-nowrap text-fg-faint"
+              title={`Branch ${appBranch}`}
+            >
               <Icon icon={GitBranch} size={11} />
               <span>{appBranch}</span>
             </span>
@@ -968,7 +984,7 @@ export function Sidebar(props: { state: SidebarState }) {
     <>
       <Show when={floating() && !libraryOpen()}>
         <div
-          class="hot-zone"
+          class="fixed inset-y-0 left-0 z-35 w-1.5 app-no-drag"
           aria-hidden="true"
           onPointerEnter={showPeek}
           onPointerLeave={() => scheduleHide()}
@@ -977,7 +993,7 @@ export function Sidebar(props: { state: SidebarState }) {
       <aside
         id="note-sidebar"
         ref={aside}
-        class="sidebar"
+        class="sidebar group/sidebar"
         aria-label="Sidebar"
         data-mode={floating() ? "compact" : "expanded"}
         data-railed={railed() ? "" : undefined}
@@ -1031,15 +1047,15 @@ export function Sidebar(props: { state: SidebarState }) {
             <Show
               when={railShown()}
               fallback={
-                <div class="titlebar">
+                <div class="flex h-titlebar flex-none items-center gap-0.5 px-gap app-drag">
                   <NavButtons />
                 </div>
               }
             >
-              <div class="rail-nav">
+              <div class="flex flex-none flex-col items-center gap-0.5 px-gap pt-gap">
                 <NavButtons collapsed />
               </div>
-              <div class="rail-search">
+              <div class="flex flex-none flex-col items-center px-gap pb-1.5">
                 <Button
                   variant="ghost"
                   size="icon-sm"
@@ -1079,7 +1095,16 @@ export function Sidebar(props: { state: SidebarState }) {
                 <SyncFooter />
               </Show>
 
-              <div class="bottom-bar">
+              <div
+                class={cn(
+                  "flex flex-none items-center justify-between gap-1",
+                  railShown()
+                    ? "flex-col justify-end px-gap pt-1.5 pb-gap"
+                    : railed()
+                      ? "h-11 px-gap"
+                      : "h-8",
+                )}
+              >
                 <Show when={!railShown()}>
                   <Button
                     variant="ghost"
@@ -1121,7 +1146,7 @@ export function Sidebar(props: { state: SidebarState }) {
           over the content. */}
       <Show when={!floating() && !libraryOpen() && !(railed() && peek())}>
         <div
-          class="resizer"
+          class={resizer}
           role="separator"
           aria-orientation="vertical"
           aria-label="Resize sidebar"

@@ -52,9 +52,6 @@ html[data-resizing] .sidebar {
   --active: var(--row-active);
   --active-shadow: var(--row-active-shadow);
 }
-:is(.search-field, .tile, .titlebar-brand, .new-row) {
-  box-shadow: inset 0 0 0 0.5px var(--field-edge);
-}
 /*
  * The docked sidebar is laid out as three Panels: the top (search,
  * Essentials), one card per space page in the middle (it is part of the page,
@@ -87,13 +84,6 @@ html[data-resizing] .sidebar {
   margin: var(--gap) 0;
   padding: var(--panel-pad) var(--panel-pad) 0;
   overflow: hidden;
-}
-/* Inside a Panel the Panel's padding is the only inset. */
-.sidebar:not([data-railed]) :is(.sidebar-top .search, .sidebar-top .essentials, .sidebar-bottom .bottom-bar) {
-  padding: 0;
-}
-.sidebar:not([data-railed]) .sidebar-bottom .bottom-bar {
-  height: 32px;
 }
 .sidebar .zen-panel {
   border-radius: 0;
@@ -187,52 +177,6 @@ html[data-resizing] .sidebar {
   pointer-events: auto;
 }
 
-.hot-zone {
-  position: fixed;
-  z-index: 35;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 6px;
-  -webkit-app-region: no-drag;
-}
-
-/* A sibling of the sidebar, not a child: it straddles the sidebar's edge and
-   must sit above .content (z-index 25), which covers the outer half. */
-.resizer {
-  position: fixed;
-  z-index: 26;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--sidebar-w, 248px) - 4px);
-  width: 8px;
-  cursor: col-resize;
-  outline: none;
-  -webkit-app-region: no-drag;
-  transition: left var(--sidebar-motion, 280ms);
-}
-html[data-resizing] .resizer {
-  transition: none;
-}
-.resizer::after {
-  content: "";
-  position: absolute;
-  top: 12px;
-  bottom: 12px;
-  left: 3px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-  opacity: 0;
-  transition: opacity 140ms;
-}
-.resizer:hover::after,
-.resizer:focus-visible::after {
-  opacity: 0.55;
-}
-html[data-resizing] .resizer::after {
-  opacity: 1;
-}
 html[data-resizing] {
   cursor: col-resize;
 }
@@ -240,175 +184,8 @@ html[data-resizing] * {
   user-select: none;
 }
 
-/* ------------------------------------------------------------- titlebar */
+/* ---------------------------------------------------------- pinned area */
 
-.titlebar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-  height: var(--titlebar);
-  padding: 0 var(--gap);
-  box-sizing: border-box;
-  -webkit-app-region: drag;
-}
-/* The logo is centered, with the branch beside it. When the space right of the
-   logo is too narrow for the branch, the logo moves left to make room. */
-.titlebar-spacer {
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
-  flex: 1;
-  align-items: center;
-  column-gap: 6px;
-  min-width: 0;
-}
-.titlebar-spacer > .titlebar-brand {
-  grid-column: 2;
-}
-/* The branch sits low beside the logo box, on the logo's baseline (the
-   box's 5px padding plus 1px). Its width stops at the space left by the logo
-   box (59px) and the two column gaps. */
-.titlebar-spacer > .branch {
-  grid-column: 3;
-  align-self: end;
-  justify-self: start;
-  max-width: calc(100cqw - 71px);
-  margin-bottom: 6px;
-}
-/* The logo on the same frosted field as the search box. */
-.titlebar-brand {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  height: 26px;
-  padding: 5px 9px;
-  box-sizing: border-box;
-  border-radius: 9px;
-  background: var(--field);
-}
-.titlebar-logo {
-  flex: none;
-  height: 16px;
-  width: auto;
-  aspect-ratio: 712 / 278;
-  color: var(--fg-muted);
-}
-.branch {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 10.5px;
-  line-height: 1.2;
-  color: var(--fg-faint);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* --------------------------------------------------------------- search */
-
-.search {
-  flex: none;
-  padding: 0 var(--gap) 6px;
-}
-.search-field {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 36px;
-  padding: 4px 6px 4px 12px;
-  box-sizing: border-box;
-  border: 0;
-  border-radius: 12px;
-  background: var(--field);
-  color: var(--fg-faint);
-  font: inherit;
-  text-align: start;
-  cursor: text;
-  -webkit-app-region: no-drag;
-  transition:
-    background-color 140ms,
-    box-shadow 160ms var(--ease-out);
-}
-.search-field:hover {
-  background: var(--field-hover);
-}
-.search-field:focus-visible {
-  outline: none;
-  background: var(--active);
-  box-shadow: var(--active-shadow), 0 0 0 2px var(--accent-soft);
-}
-.search-icon {
-  color: var(--fg-faint);
-}
-.search-placeholder {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.search-kbd {
-  flex: none;
-  color: var(--fg-muted);
-}
-
-/* ----------------------------------------------------------- essentials */
-
-.essentials {
-  display: grid;
-  flex: none;
-  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-  gap: 8px;
-  padding: 2px var(--gap) 8px;
-}
-.tile {
-  display: grid;
-  place-items: center;
-  height: 42px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: color-mix(in oklch, var(--field) 80%, transparent);
-  color: var(--fg-muted);
-  transition:
-    background-color 120ms,
-    color 120ms,
-    transform 160ms var(--ease-spring),
-    box-shadow 120ms;
-}
-.tile:hover {
-  background: var(--field-hover);
-  color: var(--fg);
-}
-.tile:active {
-  transform: scale(0.94);
-}
-.tile[data-active] {
-  background: var(--active);
-  box-shadow: var(--active-shadow);
-  color: var(--fg);
-}
-.essentials[data-drop-target] {
-  border-radius: 14px;
-  box-shadow: 0 0 0 2px var(--accent-soft), inset 0 0 0 1.5px var(--accent);
-}
-.drop-hint {
-  display: flex;
-  grid-column: 1 / -1;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 34px;
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 1.5px var(--separator);
-  color: var(--fg-faint);
-  font-size: 12px;
-}
 .pinned-area[data-drop-target] {
   border-radius: 12px;
   box-shadow: inset 0 0 0 1.5px var(--accent);
@@ -571,6 +348,7 @@ html[data-resizing] * {
 /* The new-note row is a soft field, like Dia's New Tab button. */
 .new-row {
   margin-top: 2px;
+  box-shadow: inset 0 0 0 0.5px var(--field-edge);
   background: color-mix(in oklch, var(--field) 70%, transparent);
   color: var(--fg-muted);
 }
@@ -837,139 +615,8 @@ html[data-resizing] * {
   resize: none;
 }
 
-/* ----------------------------------------------------------- bottom bar */
-
-.bottom-bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  height: 44px;
-  padding: 0 var(--gap);
-  box-sizing: border-box;
-}
-.switcher {
-  display: flex;
-  flex: 0 1 auto;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.switcher-item {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 32px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--fg-faint);
-  transition:
-    background-color 140ms,
-    color 140ms,
-    box-shadow 140ms,
-    transform 180ms var(--ease-spring);
-}
-.switcher-item:hover {
-  background: var(--hover);
-  color: var(--fg-muted);
-}
-.switcher-item:active {
-  transform: scale(0.92);
-}
-.switcher-item[data-active] {
-  background: var(--active);
-  box-shadow: var(--active-shadow);
-  color: var(--fg);
-}
-.switcher-item[data-dragging] {
-  opacity: 0.4;
-}
-.switcher-item[data-insert="before"]::before,
-.switcher-item[data-insert="after"]::after {
-  content: "";
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-}
-.switcher-item[data-insert="before"]::before {
-  left: -2px;
-}
-.switcher-item[data-insert="after"]::after {
-  right: -2px;
-}
-
-/* ------------------------------------------------------- context menu */
-
-.icon-menu.icon-menu {
-  display: grid;
-  grid-template-columns: repeat(4, 34px);
-  gap: 2px;
-  min-width: 0;
-}
-.icon-menu-item {
-  justify-content: center;
-  min-height: 32px;
-  padding: 0;
-}
-.icon-menu-item[data-selected] {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-.theme-swatch {
-  display: inline-block;
-  flex: none;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: linear-gradient(
-    135deg,
-    oklch(0.9 calc(var(--sw-c) * 1.1) var(--sw-h)),
-    oklch(0.7 calc(var(--sw-c) * 2.4) calc(var(--sw-h) + 28))
-  );
-  box-shadow: inset 0 0 0 1px oklch(0 0 0 / 14%);
-}
-.menu-kbd {
-  margin-inline-start: auto;
-}
-
 /* ------------------------------------------------- collapsed icon rail */
 
-.rail-nav,
-.rail-search {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 0 var(--gap);
-}
-.rail-nav {
-  padding-top: var(--gap);
-}
-.rail-search {
-  padding-bottom: 6px;
-}
-
-.sidebar[data-collapsed] .essentials {
-  grid-template-columns: 1fr;
-  padding: 2px var(--gap) 6px;
-}
-.sidebar[data-collapsed] .tile {
-  height: 40px;
-}
-.sidebar[data-collapsed] .drop-hint {
-  min-height: 40px;
-  font-size: 0;
-}
 .sidebar[data-collapsed] .page-header {
   justify-content: center;
   padding: 0;
@@ -1020,35 +667,6 @@ html[data-resizing] * {
   left: 6px;
   right: 6px;
 }
-.sidebar[data-collapsed] .bottom-bar {
-  flex-direction: column;
-  justify-content: flex-end;
-  height: auto;
-  min-height: 0;
-  padding: 6px var(--gap) var(--gap);
-}
-.sidebar[data-collapsed] .switcher {
-  flex-direction: column;
-  max-height: 40vh;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-.sidebar[data-collapsed] .switcher-item[data-insert="before"]::before,
-.sidebar[data-collapsed] .switcher-item[data-insert="after"]::after {
-  top: auto;
-  bottom: auto;
-  left: 4px;
-  right: 4px;
-  width: auto;
-  height: 2px;
-}
-.sidebar[data-collapsed] .switcher-item[data-insert="before"]::before {
-  top: -2px;
-}
-.sidebar[data-collapsed] .switcher-item[data-insert="after"]::after {
-  bottom: -2px;
-}
-
 /* Tabs on top: the space page keeps its open tabs mounted, just not shown;
    the strip above the content shows them (and All notes). */
 .shell[data-tabs="horizontal"] .page .tabs-area,

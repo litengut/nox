@@ -4,6 +4,7 @@ import { For, Show } from "solid-js";
 import { Icon } from "@nox/ui/Icon";
 import { tabMime } from "@nox/ui/dragMime";
 import { useSidebar } from "../state";
+import { dropHint, fieldEdge } from "./styles";
 import { useServices } from "@nox/core/extensions";
 
 /**
@@ -22,7 +23,7 @@ export function Essentials() {
   return (
     <Show when={visible()}>
       <section
-        class="essentials"
+        class="grid flex-none grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-2 px-gap pt-0.5 pb-2 group-data-collapsed/sidebar:grid-cols-[1fr] group-data-collapsed/sidebar:pb-1.5 group-not-data-railed/sidebar:p-0 data-drop-target:rounded-[14px] data-drop-target:shadow-[0_0_0_2px_var(--accent-soft),inset_0_0_0_1.5px_var(--accent)]"
         aria-label="Essentials"
         data-drop-target={state.dropTarget() === "essentials" ? "" : undefined}
         data-empty={spaces.essentials().length ? undefined : ""}
@@ -45,7 +46,7 @@ export function Essentials() {
           {(tab) => (
             <button
               type="button"
-              class="tile"
+              class={`${fieldEdge} grid h-[42px] min-w-0 place-items-center rounded-md bg-[color-mix(in_oklch,var(--field)_80%,transparent)] text-fg-muted! [transition:background-color_120ms,color_120ms,scale_160ms_var(--ease-spring),box-shadow_120ms] group-data-collapsed/sidebar:h-10 hover:bg-field-hover hover:text-fg! active:scale-94 data-active:bg-active data-active:text-fg! data-active:shadow-active`}
               data-sidebar-note={tab().key}
               data-essential=""
               data-active={spaces.activeKey() === tab().key ? "" : undefined}
@@ -68,7 +69,7 @@ export function Essentials() {
           )}
         </For>
         <Show when={!spaces.essentials().length}>
-          <div class="drop-hint">
+          <div class={dropHint}>
             <Icon icon={Star} size={13} />
             Drop to add to Essentials
           </div>

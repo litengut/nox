@@ -3,9 +3,19 @@ import { createSignal, For } from "solid-js";
 import { Icon } from "@nox/ui/Icon";
 import { spaceIconNode } from "../model";
 import { useSidebar } from "../state";
+import { dropLine } from "./styles";
 import { useServices } from "@nox/core/extensions";
 
 const spaceMime = "application/x-nox-space";
+
+const item = [
+  "relative grid h-7 w-8 flex-none place-items-center rounded-[10px] text-fg-faint! [transition:background-color_140ms,color_140ms,box-shadow_140ms,scale_180ms_var(--ease-spring)] hover:bg-hover hover:text-fg-muted! active:scale-92 data-active:bg-active data-active:text-fg! data-active:shadow-active data-dragging:opacity-40",
+  dropLine,
+  "data-insert:after:rounded-[2px]",
+  // Beside the space in the row, across it in the rail's column.
+  "group-not-data-collapsed/sidebar:data-insert:after:inset-y-1 group-not-data-collapsed/sidebar:data-insert:after:w-0.5 group-not-data-collapsed/sidebar:data-[insert=after]:after:-right-0.5 group-not-data-collapsed/sidebar:data-[insert=before]:after:-left-0.5",
+  "group-data-collapsed/sidebar:data-insert:after:inset-x-1 group-data-collapsed/sidebar:data-insert:after:h-0.5 group-data-collapsed/sidebar:data-[insert=after]:after:-bottom-0.5 group-data-collapsed/sidebar:data-[insert=before]:after:-top-0.5",
+].join(" ");
 
 /**
  * The spaces as a row of icons, like Zen's workspace dots. Click to switch
@@ -28,13 +38,13 @@ export function SpaceSwitcher(props: { onPickSpace?: (id: string) => void }) {
   };
 
   return (
-    <div class="switcher" role="tablist" aria-label="Spaces">
+    <div class="flex min-w-0 flex-[0_1_auto] items-center gap-0.5 overflow-x-auto scrollbar-none group-data-collapsed/sidebar:max-h-[40vh] group-data-collapsed/sidebar:flex-col group-data-collapsed/sidebar:overflow-x-hidden group-data-collapsed/sidebar:overflow-y-auto" role="tablist" aria-label="Spaces">
       <For each={spaces.state().spaces} keyed={(space) => space.id}>
         {(space) => (
           <button
             type="button"
             role="tab"
-            class="switcher-item"
+            class={item}
             data-sidebar-space={space().id}
             data-active={space().id === spaces.active().id ? "" : undefined}
             data-dragging={dragged() === space().id ? "" : undefined}

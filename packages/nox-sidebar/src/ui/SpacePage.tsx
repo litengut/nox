@@ -13,6 +13,7 @@ import { spaceIconNode } from "../model";
 import { QueryFolder } from "./QueryFolders";
 import { useSidebar } from "../state";
 import { TabRow } from "./TabRow";
+import { dropHint } from "./styles";
 
 /** Inline space name editor: Enter or blur saves, Escape cancels. */
 function SpaceNameInput(props: {
@@ -189,7 +190,7 @@ export function SpacePage(props: { space: Space; current: boolean }) {
               )}
             </For>
             <Show when={!pinnedIds().length && canDropPin()}>
-              <div class="drop-hint">
+              <div class={dropHint}>
                 <Icon icon={Pin} size={13} />
                 Drop to pin
               </div>
