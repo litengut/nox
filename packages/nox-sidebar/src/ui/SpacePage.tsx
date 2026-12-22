@@ -6,6 +6,7 @@ import { points, useServices } from "@nox/core/extensions";
 import { parseTabKey, spaceTabKeys, type Space } from "@nox/core/spaces";
 import { customFolder } from "@nox/query/customQueries";
 import { customQuery, foldersOf } from "@nox/query/savedQueries";
+import { cn } from "@nox/ui/cn";
 import { Icon } from "@nox/ui/Icon";
 import { Panel } from "@nox/ui/Panel";
 import { titleWithKey } from "@nox/core/commands";
@@ -13,7 +14,13 @@ import { spaceIconNode } from "../model";
 import { QueryFolder } from "./QueryFolders";
 import { useSidebar } from "../state";
 import { TabRow } from "./TabRow";
-import { dropHint } from "./styles";
+import { dropHint, fieldEdge, railFade, row, rowIcon, rowLabel } from "./styles";
+
+/** The new-note row is a soft field, like Dia's New Tab button. */
+const newRow =
+  "mt-0.5 bg-[color-mix(in_oklch,var(--field)_70%,transparent)] text-fg-muted! hover:bg-field-hover hover:text-fg!";
+const separator =
+  "mx-3.5 my-2.5 h-0 [border-top:1.5px_dashed_var(--separator-dash)]";
 
 /** Inline space name editor: Enter or blur saves, Escape cancels. */
 function SpaceNameInput(props: {
@@ -35,7 +42,7 @@ function SpaceNameInput(props: {
   return (
     <input
       ref={element}
-      class="space-name-input"
+      class={`${railFade} h-[22px] min-w-0 flex-1 rounded-[6px] bg-active px-1.5 text-[12px] font-semibold text-fg shadow-[var(--active-shadow),0_0_0_2px_var(--accent-soft)]`}
       aria-label="Space name"
       value={props.name}
       spellcheck={false}
@@ -115,7 +122,7 @@ export function SpacePage(props: { space: Space; current: boolean }) {
       <Panel class="page-card">
         <Show when={state.renamingSpace() === props.space.id}>
           <header class="page-header">
-            <Icon icon={spaceIconNode(props.space.icon)} size={15} class="row-icon" />
+            <Icon icon={spaceIconNode(props.space.icon)} size={15} class={rowIcon} />
             <SpaceNameInput
               name={props.space.name}
               onDone={(name) => {
@@ -129,7 +136,7 @@ export function SpacePage(props: { space: Space; current: boolean }) {
         <div class="page-scroll scroll-on-move" ref={scroller}>
           <button
             type="button"
-            class="row all-notes-row"
+            class={cn(row, "in-data-[tabs=horizontal]:hidden")}
             data-active={activeId() === null ? "" : undefined}
             aria-current={activeId() === null ? "page" : undefined}
             aria-keyshortcuts="Meta+O Control+O"
@@ -153,8 +160,8 @@ export function SpacePage(props: { space: Space; current: boolean }) {
               copy(ref.id);
             }}
           >
-            <Icon icon={LayoutGrid} size={14} class="row-icon" />
-            <span class="row-label">All notes</span>
+            <Icon icon={LayoutGrid} size={14} class={rowIcon} />
+            <span class={rowLabel}>All notes</span>
           </button>
 
           <section
@@ -197,7 +204,7 @@ export function SpacePage(props: { space: Space; current: boolean }) {
             </Show>
           </section>
 
-          <div class="separator" role="separator" />
+          <div class={separator} role="separator" />
 
           <section
             ref={tabsSection}
@@ -231,19 +238,19 @@ export function SpacePage(props: { space: Space; current: boolean }) {
             </nav>
             <button
               type="button"
-              class="row new-row"
+              class={cn(row, fieldEdge, newRow)}
               title={titleWithKey("New Excalidraw canvas", services.commands.keyLabel("notes.newCanvas"))}
               aria-label="New note"
               disabled={!services.library.ready()}
               onClick={() => services.notes.createAndOpen("canvas")}
             >
-              <Icon icon={Plus} size={16} class="row-icon" />
-              <span class="row-label">New note</span>
+              <Icon icon={Plus} size={16} class={rowIcon} />
+              <span class={rowLabel}>New note</span>
             </button>
           </section>
 
           <Show when={!state.railShown() && foldersOf(props.space).length > 0}>
-            <div class="separator" role="separator" />
+            <div class={separator} role="separator" />
             <section class="tags-area" aria-label="Saved tag queries">
               <For each={foldersOf(props.space)} keyed={(query) => query.expression}>
                 {(query) => (

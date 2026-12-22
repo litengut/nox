@@ -47,7 +47,16 @@ import {
 } from "@nox/query/sorting";
 import { RailIcon, railIcon } from "./RailIcon";
 import { ShortcutsPanel } from "./ShortcutsPanel";
-import { dropLine, fieldEdge, filterPill } from "./styles";
+import {
+  dropLine,
+  fieldEdge,
+  filterPill,
+  hint,
+  noteRow,
+  noteRowIcon,
+  row,
+  rowLabel,
+} from "./styles";
 
 /*
  * The drawer keeps its `library-drawer` class: shell.css and Sidebar.tsx find
@@ -1093,7 +1102,7 @@ export function LibraryPage(props: {
                           {(note) => (
                             <button
                               type="button"
-                              class="row result-row"
+                              class={cn(row, noteRow)}
                               data-active={
                                 services.spaces.activeKey() === noteTab(note().id) ? "" : undefined
                               }
@@ -1102,9 +1111,9 @@ export function LibraryPage(props: {
                               <Icon
                                 icon={specOf(note())?.icon ?? FileText}
                                 size={14}
-                                class="row-icon"
+                                class={noteRowIcon}
                               />
-                              <span class="row-label">
+                              <span class={rowLabel}>
                                 {noteTitle(note()) || "Untitled"}
                               </span>
                             </button>
@@ -1114,7 +1123,7 @@ export function LibraryPage(props: {
                     )}
                   </For>
                   <Show when={!recentGroups().length}>
-                    <p class="hint">No matching notes.</p>
+                    <p class={hint}>No matching notes.</p>
                   </Show>
                 </div>
               </div>

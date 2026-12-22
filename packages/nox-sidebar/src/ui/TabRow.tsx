@@ -2,18 +2,31 @@
 import { X } from "lucide";
 import { createSignal, onSettled, Show } from "solid-js";
 import { parseTabKey } from "@nox/core/spaces";
+import { cn } from "@nox/ui/cn";
 import { Icon } from "@nox/ui/Icon";
 import { keyComboToLabel } from "@nox/core/commands";
 import { Kbd } from "@nox/ui/Kbd";
 import { useSidebar } from "../state";
+import { dropLine, row, rowIcon, rowLabel } from "./styles";
 
 import { tabMime } from "@nox/ui/dragMime";
 import { useServices } from "@nox/core/extensions";
+
+const titleInput =
+  "mx-1 my-[3px] min-w-0 flex-1 resize-none overflow-hidden rounded-sm bg-surface px-2 py-[5px] leading-[1.3] font-medium text-surface-fg shadow-[0_0_0_1.5px_var(--accent),0_0_0_4px_var(--accent-soft)]";
+
+const tabRow = cn(
+  row,
+  "cursor-default gap-0 px-0 select-none data-dragging:opacity-45",
+  dropLine,
+  "data-insert:after:inset-x-2 data-insert:after:h-0.5 data-insert:after:rounded-[2px] data-[insert=after]:after:-bottom-[1.5px] data-[insert=before]:after:-top-[1.5px] group-data-collapsed/sidebar:data-insert:after:inset-x-1.5",
+);
 
 /** Inline title editor: Enter or blur saves, Escape cancels. */
 export function TitleInput(props: {
   title: string;
   onDone: (title: string | null) => void;
+  class?: string;
 }) {
   const [value, setValue] = createSignal(props.title);
   let done = false;
@@ -40,7 +53,7 @@ export function TitleInput(props: {
   return (
     <textarea
       ref={element}
-      class="title-input"
+      class={cn(titleInput, props.class)}
       aria-label="Note title"
       rows={1}
       value={value()}
@@ -109,7 +122,7 @@ export function TabRow(props: {
     <Show when={tab()}>
       {(current) => (
         <div
-          class="row tab"
+          class={tabRow}
           data-sidebar-note={props.id}
           data-active={props.selected ? "" : undefined}
           data-preview={props.preview ? "" : undefined}
@@ -165,7 +178,7 @@ export function TabRow(props: {
           >
             <button
               type="button"
-              class="tab-main"
+              class="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md pr-1 pl-3 text-left [transition:padding_var(--sidebar-motion),gap_var(--sidebar-motion)] group-data-collapsed/sidebar:gap-0 group-data-collapsed/sidebar:pr-0 group-data-collapsed/sidebar:pl-[calc(50%_-_7.5px)]"
               aria-label={title()}
               aria-current={props.selected ? "page" : undefined}
               aria-keyshortcuts={
@@ -209,25 +222,25 @@ export function TabRow(props: {
                   requestAnimationFrame(() =>
                     document
                       .querySelector<HTMLElement>(
-                        `[data-sidebar-note="${CSS.escape(id)}"].tab .tab-main`,
+                        `[data-sidebar-note="${CSS.escape(id)}"] > button`,
                       )
                       ?.focus(),
                   );
                 }
               }}
             >
-              <Icon icon={current().icon} size={16} class="row-icon" />
-              <span class="row-label">{title()}</span>
+              <Icon icon={current().icon} size={16} class={rowIcon} />
+              <span class={`${rowLabel} group-data-preview/row:italic`}>{title()}</span>
             </button>
             <Show when={shortcut()}>
-              <Kbd class="tab-kbd">
+              <Kbd class="mr-1.5 hidden flex-none group-focus-within/row:inline-flex group-hover/row:inline-flex group-data-collapsed/sidebar:hidden! group-data-meta/sidebar:inline-flex">
                 {keyComboToLabel(`Mod+${shortcut()}`)}
               </Kbd>
             </Show>
             <Show when={!props.pinned}>
               <button
                 type="button"
-                class="tab-close"
+                class="mr-1.5 hidden size-[22px] flex-none place-items-center rounded-[7px] text-fg-muted! transition-[background-color,color] duration-120 group-focus-within/row:grid group-hover/row:grid group-data-collapsed/sidebar:hidden! group-data-meta/sidebar:hidden hover:bg-hover hover:text-fg!"
                 aria-label={`Close ${title()}`}
                 title={`Close ${title()}`}
                 onClick={() => spaces.close(props.id)}

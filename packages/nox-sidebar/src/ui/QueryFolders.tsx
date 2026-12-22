@@ -15,11 +15,38 @@ import { entryReuse } from "@nox/properties/entryReuse";
 import { customQuery } from "@nox/query/savedQueries";
 import { noteTitle, specOf, type Note } from "@nox/core/notes";
 import { noteTab, parseTabKey } from "@nox/core/spaces";
+import { cn } from "@nox/ui/cn";
 import { Icon, type IconNode } from "@nox/ui/Icon";
 import { manualOrder, queryOpenKey, type BranchLook, type QueryTree, type QueryTreeNode } from "../model";
 import { useSidebar, type NoteDrop } from "../state";
 import { tabMime } from "@nox/ui/dragMime";
 import { useServices } from "@nox/core/extensions";
+import {
+  dropLine,
+  hint,
+  noteRow,
+  noteRowIcon,
+  railFade,
+  row,
+  rowIcon,
+  rowLabel,
+} from "./styles";
+
+/**
+ * A row in a query tree: denser than the tab list above it, and tucked in
+ * under its folder's guide when nested (see `.folder-body` in sidebar.css).
+ */
+const treeRow =
+  "h-8 text-[13px]! [.folder-body_.folder-body_&]:rounded-[10px] [.folder-body_.folder-body_&]:pl-2";
+/** Long names fade out instead of ending in an ellipsis. */
+const treeLabel = cn(
+  rowLabel,
+  "text-clip mask-[linear-gradient(90deg,#000_calc(100%_-_22px),transparent)]",
+);
+/** The result count, as a small field chip; the folder's action takes its place. */
+const folderCount = `${railFade} flex-none rounded-[6px] bg-field px-1.5 py-px text-[11px] font-normal text-fg-faint tabular-nums group-focus-within/head:invisible group-hover/head:invisible`;
+/** Where a dragged note lands among a folder's notes. */
+const noteDropLine = `${dropLine} data-insert:after:inset-x-2.5 data-insert:after:h-0.5 data-insert:after:rounded-[1px] data-[insert=after]:after:-bottom-px data-[insert=before]:after:-top-px`;
 
 function shortcut(event: KeyboardEvent, actions?: readonly import("@nox/query/treeDecorators").TreeAction[]) {
   if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
@@ -136,11 +163,11 @@ export function FolderRow(props: {
   children: JSX.Element;
 }) {
   return (
-    <div class="folder">
-      <div class="folder-head">
+    <div class="flex flex-col gap-px">
+      <div class="group/head relative">
         <button
           type="button"
-          class="row folder-row"
+          class={cn(row, treeRow)}
           {...props.attrs}
           title={props.title ?? props.label}
           aria-label={props.ariaLabel}
@@ -155,19 +182,22 @@ export function FolderRow(props: {
           <Icon
             icon={ChevronRight}
             size={13}
-            class={props.open ? "folder-chevron open" : "folder-chevron"}
+            class={cn(
+              "-mx-[3px] text-fg-faint opacity-70 [transition:rotate_160ms_var(--ease-out),opacity_120ms] group-hover/row:opacity-100",
+              props.open && "rotate-90",
+            )}
           />
-          <Icon icon={props.icon} size={14} class="row-icon" />
-          <span class="row-label">{props.label}</span>
+          <Icon icon={props.icon} size={14} class={`${rowIcon} group-aria-expanded/row:text-fg`} />
+          <span class={treeLabel}>{props.label}</span>
           <Show when={props.count !== undefined}>
-            <span class="row-meta">{props.count}</span>
+            <span class={folderCount}>{props.count}</span>
           </Show>
         </button>
         <Show when={props.action}>
           {(action) => (
             <button
               type="button"
-              class="folder-action"
+              class="absolute top-1/2 right-1.5 hidden size-[22px] -translate-y-1/2 place-items-center rounded-[7px] text-fg-muted! transition-[background-color,color] duration-120 group-focus-within/head:grid group-hover/head:grid group-data-collapsed/sidebar:hidden! hover:bg-hover hover:text-fg!"
               aria-label={action().label}
               title={action().label}
               onClick={() => action().onClick()}
@@ -178,7 +208,7 @@ export function FolderRow(props: {
         </Show>
       </div>
       <Show when={props.open}>
-        <div class="folder-body" role="group" aria-label={props.label}>
+        <div class="folder-body animate-folder-in" role="group" aria-label={props.label}>
           {props.children}
         </div>
       </Show>
@@ -212,14 +242,14 @@ export function QueryResult(props: {
   return (
     <button
       type="button"
-      class="row result-row"
+      class={cn(row, noteRow, treeRow, noteDropLine)}
       data-sidebar-tree-query={props.expression}
       onKeyDown={(event) => shortcut(event, customQuery(props.expression ?? "")?.noteActions?.(props.item))}
       onDragEnd={() => state.endDrag()}
       onDragOver={drop.onDragOver}
       onDragLeave={drop.onDragLeave}
       onDrop={drop.onDrop}
-      data-drop-line={line()}
+      data-insert={line()}
       data-sidebar-note={noteTab(props.item.id)}
       data-active={props.selected ? "" : undefined}
       aria-current={props.selected ? "page" : undefined}
@@ -238,9 +268,9 @@ export function QueryResult(props: {
       <Icon
         icon={specOf(props.item)?.icon ?? FileText}
         size={13}
-        class="row-icon"
+        class={noteRowIcon}
       />
-      <span class="row-label">{noteTitle(props.item)}</span>
+      <span class={treeLabel}>{noteTitle(props.item)}</span>
     </button>
   );
 }
@@ -351,7 +381,7 @@ export function TreeQueryFolder(props: CustomQueryProps) {
         dropSpot={spot()}
       />
       <Show when={!view().tree.children.length && !view().tree.items.length}>
-        <p class="hint">No matching notes.</p>
+        <p class={hint}>No matching notes.</p>
       </Show>
     </FolderRow>
   );
@@ -490,7 +520,7 @@ export function QueryFolder(props: {
         </For>
       </Show>
       <Show when={open() && !(result()?.results.length ?? 0)}>
-        <p class="hint">No matching notes.</p>
+        <p class={hint}>No matching notes.</p>
       </Show>
     </FolderRow>
   );

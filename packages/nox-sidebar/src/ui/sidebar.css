@@ -233,21 +233,6 @@ html[data-resizing] * {
   padding: 0 10px;
   color: var(--fg-muted);
 }
-.space-name-input {
-  flex: 1;
-  min-width: 0;
-  height: 22px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--active);
-  box-shadow: var(--active-shadow), 0 0 0 2px var(--accent-soft);
-  color: var(--fg);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  outline: none;
-}
 .page-scroll {
   display: flex;
   flex: 1;
@@ -268,9 +253,7 @@ html[data-resizing] * {
 .pinned-area,
 .tags-area,
 .tabs-area,
-.tabs,
-.folder,
-.folder-body {
+.tabs {
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -279,157 +262,13 @@ html[data-resizing] * {
   /* Room to scroll the last tab clear of the bottom bar. */
   min-height: 0;
 }
-.separator {
-  height: 0;
-  margin: 10px 14px;
-  border-top: 1.5px dashed var(--separator-dash);
-}
+/* ---------------------------------------------------------- query trees */
 
-/* ----------------------------------------------------------------- rows */
-
-.row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-  height: var(--row);
-  padding: 0 12px;
-  box-sizing: border-box;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--fg);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 450;
-  text-align: left;
-  cursor: default;
-  transition:
-    background-color 120ms,
-    box-shadow 120ms,
-    transform 140ms var(--ease-out);
-}
-.row:hover {
-  background: var(--hover);
-}
-.row:disabled {
-  opacity: 0.5;
-}
-.row[data-active] {
-  background: var(--active);
-  box-shadow: var(--active-shadow);
-}
-.row[data-drop-target] {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-.row-icon {
-  color: var(--fg-muted);
-}
-.row[data-active] .row-icon {
-  color: var(--fg);
-}
-.row-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.row-meta {
-  flex: none;
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--fg-faint);
-}
-/* The new-note row is a soft field, like Dia's New Tab button. */
-.new-row {
-  margin-top: 2px;
-  box-shadow: inset 0 0 0 0.5px var(--field-edge);
-  background: color-mix(in oklch, var(--field) 70%, transparent);
-  color: var(--fg-muted);
-}
-.new-row:hover {
-  background: var(--field-hover);
-  color: var(--fg);
-}
-.hint {
-  margin: 4px 10px;
-  font-size: 11.5px;
-  color: var(--fg-faint);
-}
-
-/* Folders */
-.folder-head {
-  position: relative;
-}
-.folder-action {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  display: none;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--fg-muted);
-  transform: translateY(-50%);
-  transition: background-color 120ms, color 120ms;
-}
-.folder-action:hover {
-  background: var(--hover);
-  color: var(--fg);
-}
-.folder-head:hover .folder-action,
-.folder-head:focus-within .folder-action {
-  display: grid;
-}
-/* The action sits where the count is. */
-.folder-head:hover .row-meta,
-.folder-head:focus-within .row-meta {
-  visibility: hidden;
-}
-.sidebar[data-collapsed] .folder-action {
-  display: none !important;
-}
-.folder-row .folder-chevron {
-  margin-left: -3px;
-  margin-right: -3px;
-  color: var(--fg-faint);
-  opacity: 0.7;
-  transition: rotate 160ms var(--ease-out), opacity 120ms;
-}
-.folder-row:hover .folder-chevron {
-  opacity: 1;
-}
-.folder-row .folder-chevron.open {
-  rotate: 90deg;
-}
-.folder-row[aria-expanded="true"] .row-icon {
-  color: var(--fg);
-}
-/* The result count, as a small field chip. */
-.folder-row .row-meta {
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--field);
-  font-variant-numeric: tabular-nums;
-}
-/* Long names fade out instead of ending in an ellipsis, like tab rows. */
-.folder .row-label {
-  text-overflow: clip;
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent);
-}
 .folder-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   margin-left: 14px;
-  animation: folder-in 160ms var(--ease-out);
 }
 @property --tree-guide {
   syntax: "<color>";
@@ -463,213 +302,18 @@ html[data-resizing] * {
 .folder-body .folder-body {
   --tree-guide: color-mix(in oklch, var(--fg) 13%, transparent);
 }
-.folder-head:hover + .folder-body,
-.folder-body:has(> .row[data-active]) {
+:hover + .folder-body,
+.folder-body:has(> [data-active]) {
   --tree-guide: color-mix(in oklch, var(--fg) 40%, transparent);
 }
-.folder-body .folder-body .row {
-  padding-left: 8px;
-  border-radius: 10px;
-}
-/* Query trees stay denser than the tab list above them. */
-.tags-area .row {
-  height: 32px;
-  font-size: 13px;
-}
-/* Notes are lighter than the folders around them. */
-.result-row {
-  height: 30px;
-  font-weight: 400;
-  color: var(--fg-muted);
-}
-.result-row:hover,
-.result-row[data-active] {
-  color: var(--fg);
-}
-.result-row .row-icon {
-  color: var(--fg-faint);
-}
-/* Where a dragged note lands among a folder's notes. */
-.result-row[data-drop-line]::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--accent);
-  pointer-events: none;
-}
-.result-row[data-drop-line="before"]::after {
-  top: -1px;
-}
-.result-row[data-drop-line="after"]::after {
-  bottom: -1px;
-}
-@keyframes folder-in {
-  from {
-    opacity: 0;
-    translate: 0 -4px;
-  }
-}
-
-/* Tabs */
-.tab {
-  padding: 0;
-  gap: 0;
-  user-select: none;
-}
-.tab-main {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  height: 100%;
-  padding: 0 4px 0 12px;
-  transition:
-    padding var(--sidebar-motion),
-    gap var(--sidebar-motion);
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: default;
-}
-.tab[data-preview] .row-label {
-  font-style: italic;
-}
-.tab[data-dragging] {
-  opacity: 0.45;
-}
-.tab[data-insert="before"]::before,
-.tab[data-insert="after"]::after {
-  content: "";
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent);
-}
-.tab[data-insert="before"]::before {
-  top: -1.5px;
-}
-.tab[data-insert="after"]::after {
-  bottom: -1.5px;
-}
-.tab-kbd {
-  display: none;
-  flex: none;
-  margin-right: 6px;
-}
-.tab-close {
-  display: none;
-  flex: none;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  margin-right: 6px;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--fg-muted);
-  transition: background-color 120ms, color 120ms;
-}
-.tab-close:hover {
-  background: var(--hover);
-  color: var(--fg);
-}
-.tab:hover .tab-close,
-.tab:focus-within .tab-close {
-  display: grid;
-}
-.sidebar[data-meta] .tab-kbd,
-.tab:hover .tab-kbd,
-.tab:focus-within .tab-kbd {
-  display: inline-flex;
-}
-.sidebar[data-meta] .tab:hover .tab-close,
-.sidebar[data-meta] .tab:focus-within .tab-close {
-  display: none;
-}
-.title-input {
-  flex: 1;
-  min-width: 0;
-  margin: 3px 4px;
-  padding: 5px 8px;
-  box-sizing: border-box;
-  border: 0;
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 4px var(--accent-soft);
-  color: var(--surface-fg);
-  font: inherit;
-  font-weight: 500;
-  line-height: 1.3;
-  outline: none;
-  overflow: hidden;
-  resize: none;
-}
-
 /* ------------------------------------------------- collapsed icon rail */
 
 .sidebar[data-collapsed] .page-header {
   justify-content: center;
   padding: 0;
 }
-/*
- * Labels fade and shrink to nothing rather than popping: the label transition
- * is the one of the state being entered, so they hide quickly while the rail
- * narrows and appear once the sidebar has widened again.
- */
-.space-name-input,
-.row-label,
-.row-meta {
-  max-width: 100%;
-  overflow: hidden;
-  transition:
-    max-width var(--sidebar-motion),
-    opacity 160ms var(--ease-out) 100ms,
-    visibility 0s;
-}
-.sidebar[data-collapsed] .space-name-input,
-.sidebar[data-collapsed] .row-label,
-.sidebar[data-collapsed] .row-meta {
-  max-width: 0;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    max-width var(--sidebar-motion),
-    opacity 100ms var(--ease-out),
-    visibility 0s var(--sidebar-motion);
-}
-.sidebar[data-collapsed] .tab-kbd,
-.sidebar[data-collapsed] .tab-close {
-  display: none !important;
-}
-.sidebar[data-collapsed] .row {
-  justify-content: center;
-  gap: 0;
-  padding: 0;
-}
-/* The icon sits at the centre of the rail: padding slides it there. */
-.sidebar[data-collapsed] .tab-main {
-  justify-content: flex-start;
-  gap: 0;
-  padding: 0 0 0 calc(50% - 7.5px);
-}
-.sidebar[data-collapsed] .tab[data-insert="before"]::before,
-.sidebar[data-collapsed] .tab[data-insert="after"]::after {
-  left: 6px;
-  right: 6px;
-}
 /* Tabs on top: the space page keeps its open tabs mounted, just not shown;
    the strip above the content shows them (and All notes). */
-.shell[data-tabs="horizontal"] .page .tabs-area,
-.shell[data-tabs="horizontal"] .page .all-notes-row {
+.shell[data-tabs="horizontal"] .page .tabs-area {
   display: none;
 }
