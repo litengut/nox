@@ -34,7 +34,9 @@ import { rankSearchItems, searchTerms } from "@nox/query/fuzzySearch";
 import { indexStatus, needsIndex } from "@nox/query/aiIndex";
 import { noteTitle, specOf, type Note } from "@nox/core/notes";
 import { Button } from "@nox/ui/Button";
+import { cn } from "@nox/ui/cn";
 import { Icon } from "@nox/ui/Icon";
+import { spin } from "@nox/ui/styles";
 import { relativeTime } from "@nox/ui/time";
 import { spaceIconNode } from "../model";
 import { PropertySettings } from "@nox/properties/PropertySettings";
@@ -43,8 +45,45 @@ import {
   lastActivityAt,
   sortByProperty,
 } from "@nox/query/sorting";
-import { RailIcon } from "./RailIcon";
+import { RailIcon, railIcon } from "./RailIcon";
 import { ShortcutsPanel } from "./ShortcutsPanel";
+import { dropLine, fieldEdge, filterPill } from "./styles";
+
+/*
+ * The drawer keeps its `library-drawer` class: shell.css and Sidebar.tsx find
+ * it by that name while a swipe drags it along. Like the sidebar, its pressed
+ * and selected controls use the sidebar's active pill.
+ */
+const drawer =
+  "library-drawer pointer-events-none fixed inset-y-0 left-0 z-20 flex w-(--library-wide-w) flex-col overflow-hidden text-fg opacity-0 will-change-[opacity,transform,clip-path] contain-strict [--active-shadow:var(--row-active-shadow)] [--active:var(--row-active)] [--library-rail-w:85px] [clip-path:inset(0_calc(var(--library-wide-w)_-_var(--library-target-w))_0_0)] [transform:translate3d(calc(-1_*_var(--library-target-w)),0,0)] [transition:transform_360ms_var(--ease-out),clip-path_360ms_var(--ease-out),opacity_200ms_var(--ease-out)] data-open:pointer-events-auto data-open:opacity-100 data-open:[transform:translate3d(0,0,0)]";
+
+const railItem =
+  "group/rail flex flex-col items-center justify-center gap-1 rounded-md px-1 py-2.5 text-[11px]! font-semibold! text-fg-muted! transition-[background-color,color,box-shadow] duration-140 hover:bg-hover hover:text-fg! data-active:bg-active data-active:text-fg! data-active:shadow-active";
+
+/** A space's frosted card, tinted by its own theme (`--card-h`, `--card-c`). */
+const spaceCard = [
+  "relative flex h-[min(100%,640px)] flex-[0_0_224px] cursor-default flex-col rounded-lg bg-[color-mix(in_oklch,oklch(0.5_calc(var(--card-c)_*_0.8)_var(--card-h))_10%,color-mix(in_oklch,var(--win-2)_82%,oklch(0_0_0_/_22%)))] px-3.5 pt-4 pb-3 transition-[translate,box-shadow] duration-180 ease-out",
+  "shadow-[inset_0_0_0_0.5px_var(--field-edge),0_14px_34px_-16px_oklch(0_0_0_/_40%)] hover:-translate-y-0.5 hover:shadow-[inset_0_0_0_0.5px_color-mix(in_oklch,var(--fg)_18%,transparent),0_18px_40px_-14px_oklch(0_0_0_/_50%)]",
+  "data-active:shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--fg)_30%,transparent),0_18px_40px_-14px_oklch(0_0_0_/_50%)] data-dragging:opacity-45 data-tab-drop:shadow-[inset_0_0_0_2px_var(--accent),0_0_0_3px_var(--accent-soft),0_18px_40px_-14px_oklch(0_0_0_/_50%)]",
+  dropLine,
+  "data-insert:after:inset-y-3 data-insert:after:w-[3px] data-insert:after:rounded-[3px] data-[insert=after]:after:-right-2.5 data-[insert=before]:after:-left-2.5",
+].join(" ");
+
+const spaceCardRow = [
+  "relative flex w-full cursor-grab items-center gap-[9px] rounded-[10px] px-2 py-[7px] text-left text-[12.5px]! text-fg-muted! transition-[background-color,color,opacity] duration-120 hover:bg-hover hover:text-fg! active:cursor-grabbing data-active:bg-active data-active:text-fg! data-dragging:opacity-35",
+  dropLine,
+  "data-insert:after:inset-x-1.5 data-insert:after:h-0.5 data-insert:after:rounded-[2px] data-[insert=after]:after:-bottom-px data-[insert=before]:after:-top-px",
+].join(" ");
+
+const activityCard =
+  "flex flex-col rounded-md bg-(--panel) px-3.5 py-3 shadow-[inset_0_0_0_0.5px_var(--panel-edge)] data-error:shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--danger)_40%,transparent)]";
+const pillToggle =
+  "h-[26px] rounded-full bg-field px-2.5 text-[11.5px]! font-medium! text-fg-muted! transition-[background-color,color] duration-120 data-on:bg-accent-soft data-on:text-accent!";
+
+/** The Recent and Properties sections: a search field above a list. */
+const panel =
+  "mx-auto flex min-h-0 w-full max-w-[680px] flex-1 flex-col gap-3 pt-2.5";
+const search = `${fieldEdge} flex h-[34px] flex-none items-center gap-1.5 rounded-[11px] bg-field px-[11px] focus-within:bg-active focus-within:shadow-[var(--active-shadow),0_0_0_2px_var(--accent-soft)]`;
 import { useServices } from "@nox/core/extensions";
 
 export type LibrarySection =
@@ -248,7 +287,7 @@ export function LibraryPage(props: {
     const ghost = card.cloneNode(true) as HTMLElement;
     ghost.removeAttribute("data-dragging");
     ghost.removeAttribute("data-tab-drop");
-    ghost.removeAttribute("data-space-drop");
+    ghost.removeAttribute("data-insert");
     ghost.setAttribute("aria-hidden", "true");
     Object.assign(ghost.style, {
       position: "fixed",
@@ -313,7 +352,7 @@ export function LibraryPage(props: {
   function onDrawerWheel(event: WheelEvent) {
     // Let the Spaces board scroll sideways first when it overflows.
     const board = (event.target as Element | null)?.closest<HTMLElement>(
-      ".zen-spaces-board",
+      "[data-spaces-board]",
     );
     if (
       board &&
@@ -331,20 +370,19 @@ export function LibraryPage(props: {
   return (
     <section
       ref={drawerEl}
-      class="library-drawer"
+      class={drawer}
       data-open={props.current ? "" : undefined}
-      data-library-section={section()}
       aria-label="Library"
       aria-hidden={props.current ? undefined : "true"}
       inert={!props.current}
       onWheel={onDrawerWheel}
     >
-      <div class="library-layout">
-        <nav class="library-rail" aria-label="Library sections">
-          <div class="library-rail-top">
+      <div class="flex h-full min-h-0 flex-1">
+        <nav class="flex w-(--library-rail-w) flex-none flex-col justify-between border-r border-separator px-2 pt-titlebar pb-3" aria-label="Library sections">
+          <div class="flex flex-col gap-1.5">
             <button
               type="button"
-              class="library-rail-item"
+              class={railItem}
               data-active={section() === "spaces" ? "" : undefined}
               onClick={() => {
                 setSection("spaces");
@@ -356,7 +394,7 @@ export function LibraryPage(props: {
             </button>
             <button
               type="button"
-              class="library-rail-item"
+              class={railItem}
               data-active={section() === "recent" ? "" : undefined}
               onClick={() => {
                 setSection("recent");
@@ -368,7 +406,7 @@ export function LibraryPage(props: {
             </button>
             <button
               type="button"
-              class="library-rail-item"
+              class={railItem}
               data-active={section() === "tags" ? "" : undefined}
               onClick={() => {
                 setSection("tags");
@@ -380,7 +418,7 @@ export function LibraryPage(props: {
             </button>
             <button
               type="button"
-              class="library-rail-item"
+              class={railItem}
               data-active={section() === "activity" ? "" : undefined}
               onClick={() => {
                 setSection("activity");
@@ -391,13 +429,13 @@ export function LibraryPage(props: {
                 when={services.aiIndex.indexing() || services.chat.runningChat()}
                 fallback={<RailIcon name="activity" />}
               >
-                <Icon icon={Loader} size={22} class="rail-icon spin" />
+                <Icon icon={Loader} size={22} class={cn(railIcon, spin)} />
               </Show>
               <span>Activity</span>
             </button>
             <button
               type="button"
-              class="library-rail-item"
+              class={railItem}
               data-active={section() === "shortcuts" ? "" : undefined}
               onClick={() => {
                 setSection("shortcuts");
@@ -409,7 +447,7 @@ export function LibraryPage(props: {
             </button>
             <button
               type="button"
-              class="library-rail-item"
+              class={railItem}
               data-active={section() === "settings" ? "" : undefined}
               onClick={() => {
                 setSection("settings");
@@ -421,7 +459,7 @@ export function LibraryPage(props: {
             </button>
           </div>
 
-          <div class="library-rail-bottom">
+          <div class="flex items-center justify-center gap-1">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -450,11 +488,21 @@ export function LibraryPage(props: {
           </div>
         </nav>
 
-        <div class="library-body">
+        <div
+          class={cn(
+            "flex min-h-0 min-w-0 flex-1 flex-col *:animate-fade-in-fast",
+            section() === "settings" || section() === "recent"
+              ? "max-w-[calc(var(--library-compact-w)-var(--library-rail-w))] px-3 pt-titlebar pb-3"
+              : "py-[18px] pr-5 pl-[18px]",
+          )}
+        >
           <Switch>
             {/* ------------------------------ SPACES (Zen frosted cards) */}
             <Match when={section() === "spaces"}>
-              <div class="zen-spaces-board scroll-on-move">
+              <div
+                data-spaces-board=""
+                class="scroll-on-move flex min-h-0 flex-1 items-center gap-4 overflow-x-auto overflow-y-hidden py-2.5 pr-4 pl-2"
+              >
                 <For each={services.spaces.state().spaces} keyed={(space) => space.id}>
                   {(space) => {
                     const theme = () => ({
@@ -501,13 +549,13 @@ export function LibraryPage(props: {
                       return (
                         <button
                           type="button"
-                          class="zen-space-card-row"
+                          class={spaceCardRow}
                           draggable="true"
                           data-active={
                             space().active === noteTab(note().id) ? "" : undefined
                           }
                           data-dragging={isDragging() ? "" : undefined}
-                          data-drop={dropSide()}
+                          data-insert={dropSide()}
                           onDragStart={(event) => {
                             event.stopPropagation();
                             setDraggedSpaceId(null);
@@ -572,9 +620,7 @@ export function LibraryPage(props: {
                           onClick={(event) => {
                             event.stopPropagation();
                             const card =
-                              event.currentTarget.closest<HTMLElement>(
-                                ".zen-space-card",
-                              );
+                              event.currentTarget.closest("article");
                             if (card) flyCardToSidebar(card);
                             openNoteAndReturn(space().id, note().id);
                           }}
@@ -583,13 +629,15 @@ export function LibraryPage(props: {
                             icon={specOf(note())?.icon ?? FileText}
                             size={14}
                           />
-                          <span>{noteTitle(note()) || "Untitled"}</span>
+                          <span class="min-w-0 flex-1 truncate">
+                            {noteTitle(note()) || "Untitled"}
+                          </span>
                         </button>
                       );
                     };
                     return (
                       <article
-                        class="zen-space-card"
+                        class={spaceCard}
                         draggable={services.spaces.state().spaces.length > 1 ? "true" : "false"}
                         data-active={isCurrentSpace() ? "" : undefined}
                         data-dragging={
@@ -598,7 +646,7 @@ export function LibraryPage(props: {
                         data-tab-drop={
                           cardTabDrop() === space().id ? "" : undefined
                         }
-                        data-space-drop={
+                        data-insert={
                           spaceDrop()?.spaceId === space().id
                             ? spaceDrop()!.after
                               ? "after"
@@ -674,26 +722,26 @@ export function LibraryPage(props: {
                           props.onSelectSpace(space().id);
                         }}
                       >
-                        <header class="zen-space-card-head">
-                          <div class="zen-space-card-title">
+                        <header class="flex items-center justify-between gap-2 px-1 pb-3">
+                          <div class="flex min-w-0 items-center gap-2">
                             <Icon
                               icon={spaceIconNode(space().icon)}
                               size={15}
                             />
-                            <h3>{space().name}</h3>
+                            <h3 class="truncate text-[13.5px] font-semibold">{space().name}</h3>
                           </div>
-                          <span class="zen-space-card-theme">
+                          <span class="flex-none text-[11px] text-fg-faint">
                             {theme().label}
                           </span>
                         </header>
 
-                        <div class="zen-space-card-list scroll-on-move">
+                        <div class="scroll-on-move flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
                           <For
                             each={foldersOf(space())}
                             keyed={(q) => q.expression}
                           >
                             {(q) => (
-                              <div class="zen-space-card-folder">
+                              <div class="flex items-center gap-2 px-2 py-1.5 text-[12.5px] font-semibold text-fg">
                                 <Icon icon={Folder} size={14} />
                                 <span>{q().name}</span>
                               </div>
@@ -711,7 +759,7 @@ export function LibraryPage(props: {
                               openNotes().length > 0
                             }
                           >
-                            <div class="zen-space-card-sep" />
+                            <div class="mx-2 my-1.5 h-px bg-separator" />
                           </Show>
 
                           <For each={openNotes()} keyed={(n) => n.id}>
@@ -725,14 +773,14 @@ export function LibraryPage(props: {
                               !foldersOf(space()).length
                             }
                           >
-                            <p class="zen-space-card-empty">
+                            <p class="mx-2 my-4 text-[12px] text-fg-faint">
                               No open tabs in this space yet.
                             </p>
                           </Show>
                         </div>
 
-                        <footer class="zen-space-card-foot">
-                          <span class="zen-space-card-count">
+                        <footer class="flex items-center justify-between border-t border-[color-mix(in_oklch,var(--fg)_7%,transparent)] px-1 pt-2.5">
+                          <span class="text-[11px] text-fg-faint">
                             {openNotes().length + pinnedNotes().length}{" "}
                             {openNotes().length + pinnedNotes().length === 1
                               ? "tab"
@@ -741,7 +789,7 @@ export function LibraryPage(props: {
                           <Show when={services.spaces.state().spaces.length > 1}>
                             <button
                               type="button"
-                              class="zen-space-card-action"
+                              class="grid size-6 place-items-center rounded-[7px] text-fg-faint! hover:bg-danger-soft hover:text-danger!"
                               aria-label={`Delete ${space().name}`}
                               title="Delete space"
                               onClick={(event) => {
@@ -760,7 +808,7 @@ export function LibraryPage(props: {
 
                 <button
                   type="button"
-                  class="zen-space-add-btn"
+                  class="grid size-9 flex-none place-items-center rounded-full bg-active text-fg! shadow-active [transition:scale_160ms_var(--ease-spring),background-color_140ms] hover:scale-108 hover:bg-accent hover:text-accent-fg!"
                   aria-label="Create a new space"
                   title="Create a new space"
                   onClick={() => props.onCreateSpace()}
@@ -772,12 +820,12 @@ export function LibraryPage(props: {
 
             {/* ------------------------------ SETTINGS (sidebar next to rail) */}
             <Match when={section() === "settings"}>
-              <div class="library-settings-nav">
-                <header class="library-panel-head">
-                  <h2>Settings</h2>
-                  <p>Pick a section to change it.</p>
+              <div class="flex min-h-0 flex-1 flex-col gap-2.5">
+                <header class="px-1.5">
+                  <h2 class="text-[14px] font-[650]">Settings</h2>
+                  <p class="mt-0.5 text-[11.5px] text-fg-faint">Pick a section to change it.</p>
                 </header>
-                <div class="library-settings-list scroll-on-move">
+                <div class="scroll-on-move flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
                   <For each={settingsSections()}>
                     {(entry) => {
                       const active = () =>
@@ -789,18 +837,18 @@ export function LibraryPage(props: {
                       return (
                         <button
                           type="button"
-                          class="library-settings-item"
+                          class="group/item flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-fg! transition-[background-color,box-shadow] duration-120 hover:bg-hover data-active:bg-active data-active:shadow-active"
                           data-active={active() ? "" : undefined}
                           onClick={() => services.ui.openSettings(entry.id)}
                         >
-                          <span class="library-settings-icon">
+                          <span class={cn(fieldEdge, "grid size-[30px] flex-none place-items-center rounded-[9px] bg-field text-fg-muted group-data-active/item:bg-field-hover group-data-active/item:text-fg")}>
                             <Icon icon={icon()} size={15} />
                           </span>
-                          <span class="library-settings-text">
-                            <span class="library-settings-label">
+                          <span class="flex min-w-0 flex-1 flex-col">
+                            <span class="text-[12.5px] font-[550]">
                               {entry.label}
                             </span>
-                            <span class="library-settings-hint">
+                            <span class="text-[11px] text-fg-faint">
                               {entry.hint}
                             </span>
                           </span>
@@ -814,11 +862,11 @@ export function LibraryPage(props: {
 
             {/* ------------------------------ ACTIVITY (Zen AI Pulse hub) */}
             <Match when={section() === "activity"}>
-              <div class="zen-activity-hub scroll-on-move">
-                <header class="zen-activity-hero">
-                  <div class="zen-activity-hero-title">
+              <div class="scroll-on-move mx-auto flex min-h-0 w-full max-w-[820px] flex-1 flex-col gap-4 overflow-y-auto px-1 pt-3 pb-5">
+                <header class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-(--panel) px-[18px] py-4 shadow-[inset_0_0_0_1px_var(--panel-edge)]">
+                  <div class="flex items-center gap-3">
                     <span
-                      class="zen-activity-orb"
+                      class="grid size-[38px] place-items-center rounded-md bg-accent-soft text-accent shadow-[0_0_24px_-4px_var(--accent-soft)] data-busy:bg-accent data-busy:text-accent-fg"
                       data-busy={
                         services.aiIndex.indexing() || services.chat.runningChat() ? "" : undefined
                       }
@@ -832,14 +880,14 @@ export function LibraryPage(props: {
                         size={18}
                         class={
                           services.aiIndex.indexing() || services.chat.runningChat()
-                            ? "spin"
+                            ? spin
                             : undefined
                         }
                       />
                     </span>
                     <div>
-                      <h2>AI Activity</h2>
-                      <p>
+                      <h2 class="text-[16px] font-[650]">AI Activity</h2>
+                      <p class="mt-0.5 text-[12px] text-fg-muted">
                         {services.aiIndex.indexProgress() ??
                           (services.chat.runningChat()
                             ? "Claude is working…"
@@ -849,10 +897,10 @@ export function LibraryPage(props: {
                       </p>
                     </div>
                   </div>
-                  <div class="zen-activity-controls">
+                  <div class="flex items-center gap-1.5">
                     <button
                       type="button"
-                      class="zen-pill-toggle"
+                      class={pillToggle}
                       data-on={services.aiIndex.autoIndex() ? "" : undefined}
                       onClick={() => services.aiIndex.setAutoIndex(!services.aiIndex.autoIndex())}
                     >
@@ -860,7 +908,7 @@ export function LibraryPage(props: {
                     </button>
                     <button
                       type="button"
-                      class="zen-pill-toggle"
+                      class={pillToggle}
                       data-on={services.aiIndex.autoTag() ? "" : undefined}
                       onClick={() => services.aiIndex.setAutoTag(!services.aiIndex.autoTag())}
                     >
@@ -878,33 +926,33 @@ export function LibraryPage(props: {
                   </div>
                 </header>
 
-                <div class="zen-activity-stats">
-                  <div class="zen-stat-card">
-                    <span class="zen-stat-value">
+                <div class="grid grid-cols-[repeat(auto-fit,minmax(130px,1fr))] gap-2.5">
+                  <div class={cn(activityCard, "gap-0.5")}>
+                    <span class="text-[18px] font-[650] tracking-[-0.02em]">
                       {activityStats().indexed}/{activityStats().total}
                     </span>
-                    <span class="zen-stat-label">Indexed notes</span>
+                    <span class="text-[11.5px] text-fg-muted">Indexed notes</span>
                   </div>
-                  <div class="zen-stat-card">
-                    <span class="zen-stat-value">{activityStats().chats}</span>
-                    <span class="zen-stat-label">Claude chats</span>
+                  <div class={cn(activityCard, "gap-0.5")}>
+                    <span class="text-[18px] font-[650] tracking-[-0.02em]">{activityStats().chats}</span>
+                    <span class="text-[11.5px] text-fg-muted">Claude chats</span>
                   </div>
-                  <div class="zen-stat-card">
-                    <span class="zen-stat-value">
+                  <div class={cn(activityCard, "gap-0.5")}>
+                    <span class="text-[18px] font-[650] tracking-[-0.02em]">
                       {formatTokens(activityStats().tokens)}
                     </span>
-                    <span class="zen-stat-label">Tokens used</span>
+                    <span class="text-[11.5px] text-fg-muted">Tokens used</span>
                   </div>
-                  <div class="zen-stat-card">
-                    <span class="zen-stat-value">
+                  <div class={cn(activityCard, "gap-0.5")}>
+                    <span class="text-[18px] font-[650] tracking-[-0.02em]">
                       {activityStats().actions}
                     </span>
-                    <span class="zen-stat-label">Tool actions</span>
+                    <span class="text-[11.5px] text-fg-muted">Tool actions</span>
                   </div>
                 </div>
 
-                <div class="zen-activity-bar">
-                  <div class="zen-activity-filters" role="tablist">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex gap-1" role="tablist">
                     {(
                       [
                         ["all", "All"],
@@ -916,7 +964,7 @@ export function LibraryPage(props: {
                       <button
                         type="button"
                         role="tab"
-                        class="zen-filter-pill"
+                        class={filterPill}
                         aria-selected={activityFilter() === id ? "true" : "false"}
                         data-active={activityFilter() === id ? "" : undefined}
                         onClick={() => setActivityFilter(id)}
@@ -936,15 +984,15 @@ export function LibraryPage(props: {
                   </Show>
                 </div>
 
-                <div class="zen-activity-timeline">
+                <div class="flex flex-col gap-2">
                   <For each={filteredActivity()} keyed={(entry) => entry.id}>
                     {(entry) => (
                       <article
-                        class="zen-activity-card"
+                        class={cn(activityCard, "gap-2")}
                         data-error={entry().error ? "" : undefined}
                       >
-                        <div class="zen-activity-card-head">
-                          <span class="zen-activity-kind">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <span class="inline-flex items-center gap-1.5 text-[12px] font-semibold">
                             <Icon
                               icon={
                                 entry().kind === "chat"
@@ -959,7 +1007,7 @@ export function LibraryPage(props: {
                                 ? "Auto-index"
                                 : "Manual index"}
                           </span>
-                          <span class="zen-activity-meta">
+                          <span class="text-[11px] text-fg-faint">
                             {entry().model} · {formatDuration(entry().durationMs)}
                             {entry().tokens
                               ? ` · ${formatTokens(entry().tokens!)} tok`
@@ -970,14 +1018,14 @@ export function LibraryPage(props: {
                         </div>
 
                         <Show when={entry().prompt}>
-                          <p class="zen-activity-prompt">{entry().prompt}</p>
+                          <p class="text-[12.5px] text-fg">{entry().prompt}</p>
                         </Show>
                         <Show when={entry().error}>
-                          <p class="zen-activity-error">{entry().error}</p>
+                          <p class="text-[12px] text-danger">{entry().error}</p>
                         </Show>
 
                         <Show when={entry().notes.length > 0}>
-                          <div class="zen-activity-notes">
+                          <div class="flex flex-wrap gap-1.5">
                             <For
                               each={entry().notes}
                               keyed={(n) => n.id}
@@ -985,14 +1033,14 @@ export function LibraryPage(props: {
                               {(item) => (
                                 <button
                                   type="button"
-                                  class="zen-activity-note-chip"
+                                  class="inline-flex items-center gap-1.5 rounded-sm bg-active px-[9px] py-1 text-[11.5px]! text-fg! hover:bg-accent-soft hover:text-accent!"
                                   onClick={() =>
                                     openNoteAndReturn(null, item().id)
                                   }
                                 >
                                   <span>{item().title || "Untitled"}</span>
                                   <Show when={item().added.length > 0}>
-                                    <span class="zen-activity-added">
+                                    <span class="text-[10.5px] text-accent">
                                       +{item().added.join(", ")}
                                     </span>
                                   </Show>
@@ -1005,7 +1053,7 @@ export function LibraryPage(props: {
                     )}
                   </For>
                   <Show when={!filteredActivity().length}>
-                    <div class="zen-activity-empty">
+                    <div class="flex flex-col items-center gap-2 px-4 py-9 text-[12.5px] text-fg-faint">
                       <Icon icon={Sparkles} size={20} />
                       <p>No AI activity recorded yet.</p>
                     </div>
@@ -1016,12 +1064,11 @@ export function LibraryPage(props: {
 
             {/* ------------------------------ RECENT */}
             <Match when={section() === "recent"}>
-              <div class="zen-library-panel">
-                <div class="library-search">
-                  <Icon icon={Search} size={14} class="search-icon" />
+              <div class={panel}>
+                <div class={search}>
+                  <Icon icon={Search} size={14} class="text-fg-faint" />
                   <input
                     type="search"
-                    class="search-input"
                     placeholder="Search recent notes…"
                     aria-label="Search recent notes"
                     value={query()}
@@ -1037,11 +1084,11 @@ export function LibraryPage(props: {
                     }}
                   />
                 </div>
-                <div class="library-list scroll-on-move">
+                <div class="scroll-on-move flex min-h-0 flex-1 flex-col gap-px overflow-x-hidden overflow-y-auto pb-2">
                   <For each={recentGroups()} keyed={(g) => g.label}>
                     {(group) => (
-                      <div class="zen-recent-group">
-                        <h4 class="zen-group-label">{group().label}</h4>
+                      <div class="mb-2.5 flex flex-col gap-0.5">
+                        <h4 class="mx-2.5 my-1 text-[11px] font-semibold text-fg-faint">{group().label}</h4>
                         <For each={group().items} keyed={(note) => note.id}>
                           {(note) => (
                             <button
@@ -1084,12 +1131,11 @@ export function LibraryPage(props: {
 
             {/* ------------------------------ PROPERTIES (tags inside) */}
             <Match when={section() === "tags"}>
-              <div class="zen-library-panel">
-                <div class="library-search">
-                  <Icon icon={Search} size={14} class="search-icon" />
+              <div class={panel}>
+                <div class={search}>
+                  <Icon icon={Search} size={14} class="text-fg-faint" />
                   <input
                     type="search"
-                    class="search-input"
                     placeholder="Filter properties and tags…"
                     aria-label="Filter properties and tags"
                     value={query()}

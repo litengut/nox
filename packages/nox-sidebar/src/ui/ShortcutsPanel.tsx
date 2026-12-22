@@ -20,6 +20,7 @@ import {
 import { searchTerms } from "@nox/query/fuzzySearch";
 import { Button } from "@nox/ui/Button";
 import { Icon } from "@nox/ui/Icon";
+import { filterPill } from "./styles";
 
 type CategoryFilter = string;
 
@@ -386,7 +387,7 @@ export function ShortcutsPanel(props: {
               <button
                 type="button"
                 role="tab"
-                class="zen-filter-pill"
+                class={filterPill}
                 aria-selected={category() === item().id ? "true" : "false"}
                 data-active={category() === item().id ? "" : undefined}
                 onClick={() => setCategory(item().id)}
@@ -399,7 +400,7 @@ export function ShortcutsPanel(props: {
             <button
               type="button"
               role="tab"
-              class="zen-filter-pill"
+              class={filterPill}
               aria-selected={category() === "modified" ? "true" : "false"}
               data-active={category() === "modified" ? "" : undefined}
               onClick={() => setCategory("modified")}
