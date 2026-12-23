@@ -40,6 +40,9 @@
   "scripts": {
     "postinstall": "bun apps/electron/scripts/ensureElectron.ts",
     "dev": "bun run --cwd apps/electron dev",
+    "demo": "bun run --cwd apps/demo dev",
+    "demo:build": "bun run --cwd apps/demo build",
+    "demo:preview": "bun run --cwd apps/demo preview",
     "build": "bun --bun run --cwd apps/electron build",
     "start": "bun run --cwd apps/electron start",
     "dist:desktop:artifact": "bun run --cwd apps/electron dist:desktop:artifact",
@@ -50,7 +53,7 @@
     "typecheck": "bun --bun run --cwd apps/electron typecheck",
     "test:all": "bun run test:typecheck && bun run test:code && bun run test:other && bun run test:app --watch=false",
     "test:app": "vitest",
-    "lint:nox": "eslint --max-warnings=0 --ext .ts,.tsx packages/nox-* packages/nox apps/electron extensions && bun scripts/checkBoundaries.ts",
+    "lint:nox": "eslint --max-warnings=0 --ext .ts,.tsx packages/nox-* packages/nox apps/electron apps/demo extensions && bun scripts/checkBoundaries.ts",
     "test:code": "eslint --max-warnings=0 --ext .js,.ts,.tsx .",
     "test:other": "bun run prettier --list-different",
     "test:typecheck": "bun --bun run --cwd apps/electron typecheck",

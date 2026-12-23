@@ -17,6 +17,8 @@ bun run dev
 
 Use `bun run build` to build without launching, `bun run start` to launch an existing build, and `bun run typecheck` to check the desktop app.
 
+`bun run demo` serves a [web demo](apps/demo/README.md) that runs in a normal browser tab with sample notes. `bun run demo:build` builds it as a static site.
+
 The renderer is written in [Solid 2](https://github.com/solidjs/solid) with `@ui-sdk/solid` components and lucide icons. Excalidraw stays a React component, mounted as an island from `src/canvas/`. `vite-solid.ts` compiles the app's `.tsx` files with Solid's Babel compiler; files named `*.react.tsx` go through the React plugin instead.
 
 The interface follows the Zen browser's design: a floating sidebar and content card on a grainy, sandy gradient, in light or dark.

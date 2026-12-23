@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./extension": "./src/extension.tsx",
-    "./main": "./src/main.ts"
+    "./main": "./src/main.ts",
+    "./types": "./src/types.ts"
   },
   "dependencies": {
     "@excalidraw/common": "0.18.0",

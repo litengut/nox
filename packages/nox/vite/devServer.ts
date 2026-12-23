@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import type { Plugin } from "vite";
 
 /**
- * Dev-server-only plugins. Production serves the renderer from the
- * `nox://app` scheme; under `vite dev` it comes from the dev server, so
+ * Dev-server-only plugins, shared by the apps that host the UI. The pages are
+ * written for the desktop app's `nox://app` scheme; under `vite dev` they come from the dev server, so
  * the sandboxed iframe and the pages' CSP need adjusting to match.
  */
 export function devServer(): Plugin[] {

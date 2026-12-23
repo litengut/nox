@@ -9,7 +9,7 @@ The first release is for one person using their own server, on `localhost` or ov
 | Option | What it takes | Verdict |
 | --- | --- | --- |
 | **Own server** (`apps/web`) | Replace Electron's IPC, windows and dialogs. The library, Git sync, note compiler, AI providers and semantic index already run in Node. | **Recommended** |
-| Static site, notes in the browser | Rewrite `library.ts` for browser storage, replace the `git` command, and run the compiler in a worker. CLI-based AI and local semantic search have no equivalent. | Possible later behind the same bridge |
+| Static site, notes in the browser | Rewrite `library.ts` for browser storage, replace the `git` command, and run the compiler in a worker. CLI-based AI and local semantic search have no equivalent. | Done as a demo with sample notes: [`apps/demo`](../../apps/demo/README.md) |
 | Hosted service with accounts | Everything above plus tenancy, billing-grade isolation and a database | Not now |
 
 ## Where we start

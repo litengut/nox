@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import { noxViteConfig } from "../../packages/nox/vite/config";
-import { devServer } from "./vite/dev";
+import { devServer } from "../../packages/nox/vite/devServer";
 
 export default defineConfig(({ mode }) =>
   noxViteConfig({

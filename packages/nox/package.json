@@ -3,9 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The Nox UI (index.html, sandbox.html, src/), hosted by apps/electron.",
+  "description": "The Nox UI (index.html, sandbox.html, src/), hosted by apps/electron and apps/demo.",
   "exports": {
+    ".": "./src/App.tsx",
     "./bridge": "./src/bridge.ts",
+    "./register": "./src/app/register.ts",
+    "./settings": "./src/settings/builtinSections.tsx",
+    "./warmEditor": "./src/shell/warmEditor.ts",
     "./vite/config": "./vite/config.ts"
   },
   "dependencies": {

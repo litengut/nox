@@ -8,6 +8,7 @@
     "./dataKind": "./src/dataKind.ts",
     "./types": "./src/types.ts",
     "./compile": "./src/compile.ts",
+    "./compile.browser": "./src/compile.browser.ts",
     "./docs": "./src/docs.ts",
     "./properties": "./src/properties.ts",
     "./blocks/fence": "./src/blocks/fence.ts",

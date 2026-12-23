@@ -41,6 +41,7 @@ const LAYERS: Record<string, number> = {
   "@nox/app": 10,
   "@nox/host": 11,
   nox: 12,
+  "@nox/demo": 12,
 };
 
 /** Extension -> extensions it may import (they run behind `requires`). */
@@ -77,10 +78,10 @@ for (const d of dirs) {
     });
   }
 }
-// Only packages/nox*, extensions/* and apps/electron are checked.
+// Only packages/nox*, extensions/*, apps/electron and apps/demo are checked.
 const checked = pkgs.filter((p) => {
   const rel = relative(root, p.dir).split(sep).join("/");
-  return rel.startsWith("packages/nox") || rel.startsWith("extensions/") || rel === "apps/electron";
+  return rel.startsWith("packages/nox") || rel.startsWith("extensions/") || rel === "apps/electron" || rel === "apps/demo";
 });
 
 const problems: string[] = [];

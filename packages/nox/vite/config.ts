@@ -39,7 +39,7 @@ export type NoxViteOptions = {
 
 /**
  * The Vite config of the Nox UI. Its root is packages/nox, so every app that
- * hosts the UI (apps/electron) builds the same index.html and sandbox.html; the
+ * hosts the UI (apps/electron, apps/demo) builds the same index.html and sandbox.html; the
  * app says where the output goes and adds its own plugins.
  */
 export function noxViteConfig({
@@ -67,6 +67,7 @@ export function noxViteConfig({
           /\/packages\/nox\/src\/.*\.tsx$/,
           /\/packages\/nox-[^/]+\/(?!node_modules\/).*\.tsx$/,
           /\/extensions\/[^/]+\/(?!node_modules\/).*\.tsx$/,
+          /\/apps\/[^/]+\/src\/.*\.tsx$/,
           /\/node_modules\/.*\.jsx$/,
         ],
         exclude: /\.react\.tsx$/,

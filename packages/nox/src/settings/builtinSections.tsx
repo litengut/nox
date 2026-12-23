@@ -312,7 +312,7 @@ export function ExtensionsSection() {
   );
 }
 
-const sections = [
+export const appSettingsSections = [
   { id: "appearance", label: "Appearance", hint: "Light or dark", description: "Choose how the workspace looks.", icon: Sun, order: 100, component: AppearanceSection },
   { id: "sidebar", label: "Sidebar", hint: "Rail & compact mode", description: "Decide how the sidebar behaves when it is collapsed.", icon: PanelLeft, order: 200, component: SidebarSection },
   {
@@ -330,12 +330,16 @@ const sections = [
   { id: "extensions", label: "Extensions", hint: "Built-in features", description: "Turn built-in extensions on or off.", icon: Blocks, order: 1000, component: ExtensionsSection },
 ] satisfies SettingsSectionSpec[];
 
-/** The app's own settings sections, contributed through a locked extension. */
-export const appSettingsExtension = defineExtension({
-  id: "app",
-  name: "App settings",
-  locked: true,
-  activate(ext) {
-    for (const section of sections) ext.contribute(points.settingsSections, section);
-  },
-});
+/** A locked extension with the given settings sections. An app leaves out the ones it can't offer (apps/demo). */
+export const settingsExtension = (sections: readonly SettingsSectionSpec[]) =>
+  defineExtension({
+    id: "app",
+    name: "App settings",
+    locked: true,
+    activate(ext) {
+      for (const section of sections) ext.contribute(points.settingsSections, section);
+    },
+  });
+
+/** The app's own settings sections. */
+export const appSettingsExtension = settingsExtension(appSettingsSections);
