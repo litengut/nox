@@ -17,7 +17,7 @@ Older property migrations can convert legacy key-value tags to choices. The app 
 3. Nox syncs to the `main` branch. The repository receives note content, history and saved conversations, so check who can access it.
 4. Choose **Sync notes with Git** or use the sync control in All notes. **Settings → Git sync** shows the last sync, unsynced changes and errors.
 
-Nox makes local commits after edits settle and when quitting. A local commit alone does not publish changes. Sync commits outstanding edits, merges remote changes and pushes the result.
+Nox makes a local commit about 30 seconds after you stop editing and when you quit, so you have version history even without a remote. A local commit alone does not publish changes. Sync commits outstanding edits, merges remote changes and pushes the result.
 
 If the same note changed on both sides, look for a separate “(conflict copy)” alongside the newer version. A banner above either note offers **Keep this**, **Keep other**, **Keep both** and **Open other**; OneNote adds **Keep local & overwrite OneNote**. The same banner handles OneNote conflict copies. If a sync fails, check your access to the repository, then connect it again.
 

@@ -22,7 +22,7 @@ The assistant uses Nox tools. It can read and modify notes, change settings, man
 
 ## Indexing, tags and activity
 
-In **Settings**, control **Automatic AI indexing** and **Automatic AI tagging** separately. Indexing can produce a description, summary and search terms and can name untitled notes. Automatic tagging can apply suggested tags. Use **Index and summarize notes with Claude** for a batch or **Regenerate AI summary and tags** on one note. Check **Show AI activity** for background work.
+In **Settings**, control **Automatic AI indexing** and **Automatic AI tagging** separately. Indexing can produce a description, summary and search terms and can name untitled notes. It starts about 12 seconds after you stop editing. Automatic tagging can add up to four tags at a time. It prefers tags you already use and doesn't add back one you removed. Use **Index and summarize notes with Claude** for a batch or **Regenerate AI summary and tags** on one note. Check **Show AI activity** for background work.
 
 ## Finding help from the agent
 
