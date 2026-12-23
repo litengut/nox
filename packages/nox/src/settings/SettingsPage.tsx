@@ -33,7 +33,10 @@ export function SettingsPage() {
   let scroller: HTMLDivElement | undefined;
   createEffect(
     () => ui.settingsSection(),
-    () => scroller?.scrollTo({ top: 0 }),
+    () => {
+      // Newer browsers return a promise, which an effect would take for its cleanup.
+      scroller?.scrollTo({ top: 0 });
+    },
   );
 
   return (

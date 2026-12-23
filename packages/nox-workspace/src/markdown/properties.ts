@@ -1,6 +1,6 @@
 import type { CompletionSource } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
-import { createEffect, createRoot } from "solid-js";
+import { createEffect, createRoot, getOwner, runWithOwner } from "solid-js";
 import type { EditorState, Range } from "@codemirror/state";
 import {
   Decoration,
@@ -36,6 +36,8 @@ export function inCode(state: EditorState, pos: number) {
 
 // CodeMirror can reuse the DOM with an equivalent widget instance.
 const cleanups = new WeakMap<HTMLElement, () => void>();
+// CodeMirror also draws widgets from effects, where a root needs an owner.
+const widgetOwner = createRoot(getOwner);
 class PropertyValue extends WidgetType {
   constructor(readonly name: string, readonly properties: PropertySource) {
     super();
@@ -50,7 +52,7 @@ class PropertyValue extends WidgetType {
     // Keep the widget mounted. Property changes never need an editor transaction.
     cleanups.set(
       span,
-      createRoot((dispose) => {
+      runWithOwner(widgetOwner, () => createRoot((dispose) => {
         createEffect(
           () => {
             const def = this.properties.resolve(this.name);
@@ -72,7 +74,7 @@ class PropertyValue extends WidgetType {
           },
         );
         return dispose;
-      }),
+      })),
     );
     return span;
   }
