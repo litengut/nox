@@ -22,9 +22,13 @@ Notes, spaces and properties are in IndexedDB (`nox-demo`), and preferences are 
 
 ## Hosting
 
-Upload `apps/demo/dist` to any static host with HTTPS, at the root or in a subfolder.
+The public demo is at <https://nox-demo.litengut.workers.dev>, on Cloudflare Workers static assets (`wrangler.jsonc`). To publish a new version, sign in once with `wrangler login`, then run:
 
-Interactive notes run in a sandboxed iframe without an origin, so the host must send `Access-Control-Allow-Origin: *`. The build includes a `_headers` file that does this on Netlify and Cloudflare Pages. Set the header yourself on other hosts, or live blocks and interactive notes stay blank.
+```sh
+bun run demo:deploy
+```
+
+The build works on any static host with HTTPS, at the root or in a subfolder. Interactive notes run in a sandboxed iframe without an origin, so the host must send `Access-Control-Allow-Origin: *`. The build includes a `_headers` file that does this on Cloudflare and Netlify. Set the header yourself on other hosts, or live blocks and interactive notes stay blank.
 
 ## How it fits together
 

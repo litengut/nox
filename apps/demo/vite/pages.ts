@@ -44,11 +44,14 @@ export function demoPages(): Plugin {
     }),
     generateBundle() {
       // The sandboxed iframe of interactive notes has no origin, so it loads
-      // the app's scripts through CORS. Netlify and Cloudflare read this file.
+      // the app's scripts through CORS. Asset names contain a hash, so
+      // browsers can keep them. Netlify and Cloudflare read this file.
       this.emitFile({
         type: "asset",
         fileName: "_headers",
-        source: "/*\n  Access-Control-Allow-Origin: *\n",
+        source:
+          "/*\n  Access-Control-Allow-Origin: *\n" +
+          "/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n",
       });
     },
     transformIndexHtml: {

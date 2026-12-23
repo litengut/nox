@@ -43,6 +43,7 @@
     "demo": "bun run --cwd apps/demo dev",
     "demo:build": "bun run --cwd apps/demo build",
     "demo:preview": "bun run --cwd apps/demo preview",
+    "demo:deploy": "bun run demo:build && cd apps/demo && wrangler deploy",
     "build": "bun --bun run --cwd apps/electron build",
     "start": "bun run --cwd apps/electron start",
     "dist:desktop:artifact": "bun run --cwd apps/electron dist:desktop:artifact",
