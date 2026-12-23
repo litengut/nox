@@ -2,7 +2,7 @@
 
 Nox is an Electron notebook built around editable Excalidraw canvases, with standalone Markdown notes and a flat All Notes overview.
 
-[Try the web demo](https://nox-demo.litengut.workers.dev) in your browser. It keeps its notes on your device.
+[Try the web demo](https://nox-demo.litengut.dev) in your browser. It keeps its notes on your device.
 
 Open the [Nox handbook](docs/README.md) for feature guides, keyboard shortcuts and working Solid examples. The built-in assistant can read and search the same guides.
 

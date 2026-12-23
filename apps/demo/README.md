@@ -22,7 +22,7 @@ Notes, spaces and properties are in IndexedDB (`nox-demo`), and preferences are 
 
 ## Hosting
 
-The public demo is at <https://nox-demo.litengut.workers.dev>, on Cloudflare Workers static assets (`wrangler.jsonc`). To publish a new version, sign in once with `wrangler login`, then run:
+The public demo is at <https://nox-demo.litengut.dev>, on Cloudflare Workers static assets (`wrangler.jsonc`). To publish a new version, sign in once with `wrangler login`, then run:
 
 ```sh
 bun run demo:deploy

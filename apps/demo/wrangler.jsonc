@@ -3,5 +3,8 @@
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "nox-demo",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist" }
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "nox-demo.litengut.dev", "custom_domain": true }],
+  // Setting a domain turns this address off otherwise.
+  "workers_dev": true
 }
