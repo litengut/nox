@@ -6,10 +6,19 @@ import type { Recap, RecapApi, RecapRequest } from "../types";
 import { collectThreads, dayOf, type ChatThread } from "./collect";
 import { summarizeDay, summarizeNow } from "./summarize";
 
+const sshHost = z.string().regex(/^[\w.@][\w.@-]*$/);
+
 /** `recap.json` in the app's data folder. Every field is optional. */
 const config = z.object({
   /** Other machines with T3 Code, reachable with `ssh <host>` without a password. */
-  sshHosts: z.array(z.string().regex(/^[\w.@][\w.@-]*$/)).default([]),
+  sshHosts: z
+    .array(
+      z.union([
+        sshHost.transform((ssh) => ({ name: ssh, ssh })),
+        z.object({ name: z.string(), ssh: sshHost }),
+      ]),
+    )
+    .default([]),
   /** Machines the recap cannot read, named in its footer. */
   notCovered: z.array(z.string()).default([]),
   model: z.string().default("claude-sonnet-5-5"),
@@ -24,8 +33,10 @@ async function readConfig(userData: string) {
 }
 
 const request = z.object({
-  finalDays: z.array(z.string()).default([]),
-  since: z.string().optional(),
+  days: z.array(z.string()),
+  updatedAt: z.string().optional(),
+  completeAt: z.string().optional(),
+  force: z.boolean(),
 });
 
 /** The last seven days, today first. */
@@ -47,14 +58,15 @@ export async function buildRecap(options: {
   signal: AbortSignal;
 }): Promise<Recap | null> {
   const { userData, cwd, packaged, signal } = options;
-  const { finalDays, since } = request.parse(options.request);
+  const { days: present, updatedAt, completeAt, force } = request.parse(options.request);
   const { sshHosts, notCovered, model } = await readConfig(userData);
   const now = new Date();
   const week = lastWeek(now);
   const today = dayOf(now);
 
-  const machines = [{ machine: "this Mac" }, ...sshHosts.map((host) => ({ machine: host, host }))];
-  const missing = [...notCovered];
+  const machines = [{ machine: "this Mac" }, ...sshHosts.map(({ name, ssh }) => ({ machine: name, host: ssh }))];
+  const missing: string[] = [];
+  const failures: string[] = [];
   const read = await Promise.allSettled(
     machines.map((source) => collectThreads({ ...source, week: week[week.length - 1], signal })),
   );
@@ -66,14 +78,20 @@ export async function buildRecap(options: {
       threads.push(...result.value);
       covered.push(machine);
     } else {
-      missing.push(`${machine} (${String(result.reason.message).split("\n")[0]})`);
+      missing.push(machine);
+      failures.push(`${machine} (${String(result.reason.message).split("\n")[0]})`);
     }
   });
-  if (!covered.length) throw new Error(`No T3 Code chats could be read: ${missing.join("; ")}`);
+  if (!covered.length) throw new Error(`No T3 Code chats could be read: ${failures.join("; ")}`);
 
-  const dates = week.map(dayOf).filter((date) => date === today || !finalDays.includes(date));
+  // A day is final once the note was written after it ended. With every machine
+  // readable again, days written without one are redone.
+  const basis = force ? undefined : missing.length ? updatedAt : completeAt;
+  const dates = week
+    .map(dayOf)
+    .filter((date) => date === today || !basis || !present.includes(date) || date >= dayOf(basis));
   const unchanged =
-    !!since && dayOf(since) === today && dates.length === 1 && threads.every((t) => t.lastAt <= since);
+    !!basis && dayOf(basis) === today && dates.length === 1 && threads.every((t) => t.lastAt <= basis);
   if (unchanged) return null;
 
   // Over the limit, settled threads go first.
@@ -96,11 +114,13 @@ export async function buildRecap(options: {
 
   const footer = [
     `Updated ${today} ${now.toTimeString().slice(0, 5)} from ${covered.join(", ")}.`,
-    missing.length ? `Not included: ${missing.join("; ")}.` : "",
+    failures.length || notCovered.length
+      ? `Not included: ${[...notCovered, ...failures].join("; ")}.`
+      : "",
   ]
     .filter(Boolean)
     .join(" ");
-  return { at: now.toISOString(), now: await current, days, footer: `*${footer}*` };
+  return { at: now.toISOString(), now: await current, days, footer: `*${footer}*`, missing };
 }
 
 /** Daily recap's main-process handlers on `ext:recap:<method>`. */

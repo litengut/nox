@@ -22,17 +22,58 @@ const heading = (date: string) => {
   return `## ${weekday}, ${date}`;
 };
 
+/** The items of a grouped list, by project heading. */
+function groups(list: string) {
+  const result = new Map<string, string[]>();
+  let project = "";
+  for (const line of list.split("\n")) {
+    if (line.startsWith("- ")) project = line;
+    else if (line.startsWith("  - ")) result.set(project, [...(result.get(project) ?? []), line]);
+  }
+  return result;
+}
+
+/** `next`, plus the items of `old` that came from a machine in `missing`. */
+function keep(old: string, next: string, missing: string[]) {
+  const all = groups(next);
+  let kept = false;
+  for (const [project, lines] of groups(old)) {
+    const lost = lines.filter(
+      (line) =>
+        missing.some((name) => line.endsWith(`*(${name})*`)) && !all.get(project)?.includes(line),
+    );
+    if (!lost.length) continue;
+    kept = true;
+    all.set(project, [...(all.get(project) ?? []), ...lost]);
+  }
+  if (!kept) return next;
+  return [...all].map(([project, lines]) => [project, ...lines].join("\n")).join("\n");
+}
+
+/** The body under `## title` in the generated block. */
+const section = (markdown: string, title: string) =>
+  markdown
+    .split(/^(?=## )/m)
+    .find((part) => part.startsWith(`## ${title}\n`))
+    ?.slice(title.length + 4)
+    .trim() ?? "";
+
 /**
  * Writes `recap` into the note: the current work, then one section per day,
- * newest first. Older days and the user's text around the block stay.
+ * newest first. Older days, the user's text around the block and the items of
+ * machines that could not be read this time stay.
  */
-export function mergeRecap(text: string, { now, days, footer }: Recap): string {
+export function mergeRecap(text: string, { now, days, footer, missing }: Recap): string {
+  const old = block.exec(text)?.[0] ?? "";
   const all = daysIn(text);
-  for (const { date, markdown } of days) all.set(date, markdown);
+  for (const { date, markdown } of days) all.set(date, keep(all.get(date) ?? "", markdown, missing));
+  const current = ["Working on", "Planned"].map(
+    (title) => `## ${title}\n\n${keep(section(old, title), section(now, title), missing)}`,
+  );
   const sections = [...all]
     .sort(([a], [b]) => b.localeCompare(a))
     .map(([date, markdown]) => `${heading(date)}\n\n${markdown}`);
-  const next = [now, ...sections, footer].join("\n\n");
+  const next = [...current, ...sections, footer].join("\n\n");
   if (block.test(text)) return text.replace(block, () => next);
   return text.trim() ? `${next}\n\n${text}` : `${next}\n`;
 }

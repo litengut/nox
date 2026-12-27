@@ -1,8 +1,11 @@
 export type RecapRequest = {
-  /** Days the note already has in final form, so they aren't written again. */
-  finalDays: string[];
-  /** When the note was last written; without new chats since, nothing happens. */
-  since?: string;
+  /** The days the note already has a section for. */
+  days: string[];
+  /** When the note was last written, and last written with every machine read. ISO. */
+  updatedAt?: string;
+  completeAt?: string;
+  /** Rewrite the whole week, even without new chats. */
+  force: boolean;
 };
 
 export type Recap = {
@@ -14,6 +17,8 @@ export type Recap = {
   days: { date: string; markdown: string }[];
   /** The "Updated …" line. */
   footer: string;
+  /** Configured machines that could not be read this time. */
+  missing: string[];
 };
 
 export type RecapApi = {

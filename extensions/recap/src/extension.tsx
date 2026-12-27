@@ -11,11 +11,10 @@ import { daysIn, mergeRecap } from "./note";
 const logProperty = "recap:log";
 /** When the note was last written. */
 const updatedProperty = "recap:updated";
+/** When it was last written with every machine read. */
+const completeProperty = "recap:complete";
 
 const hour = 60 * 60_000;
-
-/** The local calendar day of an ISO time. */
-const dayOf = (iso: string) => new Date(iso).toLocaleDateString("sv-SE");
 
 export const recapExtension = defineExtension({
   id: "recap",
@@ -27,6 +26,7 @@ export const recapExtension = defineExtension({
     for (const [id, name] of [
       [logProperty, "Recap note"],
       [updatedProperty, "Recap updated"],
+      [completeProperty, "Recap complete"],
     ]) {
       ext.contribute(points.properties, {
         property: {
@@ -48,25 +48,30 @@ export const recapExtension = defineExtension({
     /** Brings the note up to date; with `force`, rewrites the last week even without new chats. */
     const write = async (force: boolean) => {
       const before = findNote();
-      const updated = before?.properties[updatedProperty];
-      const since = typeof updated === "string" ? updated : undefined;
-      // A day is final once the note was written after it ended.
-      // A forced run rewrites the whole week, to pick up machines that were unreachable.
-      const finalDays =
-        !force && since && before && isKind(before, "markdown")
-          ? [...daysIn(before.text).keys()].filter((date) => date < dayOf(since))
-          : [];
-      const recap = await recapApi.invoke("run", { finalDays, ...(!force && { since }) });
+      const time = (id: string) => {
+        const value = before?.properties[id];
+        return typeof value === "string" ? value : undefined;
+      };
+      const recap = await recapApi.invoke("run", {
+        days: before && isKind(before, "markdown") ? [...daysIn(before.text).keys()] : [],
+        updatedAt: time(updatedProperty),
+        completeAt: time(completeProperty),
+        force,
+      });
       // Looked up again: the run takes a while.
       const note = findNote();
       if (!recap) return note?.id;
+      const times = {
+        [updatedProperty]: recap.at,
+        ...(!recap.missing.length && { [completeProperty]: recap.at }),
+      };
       if (note && isKind(note, "markdown")) {
         services.notes.update(note.id, (current) =>
           isKind(current, "markdown")
             ? {
                 ...current,
                 text: mergeRecap(current.text, recap),
-                properties: { ...current.properties, [updatedProperty]: recap.at },
+                properties: { ...current.properties, ...times },
               }
             : current,
         );
@@ -79,7 +84,7 @@ export const recapExtension = defineExtension({
           tags: ["recap"],
           "no-ai-index": true,
           [logProperty]: "yes",
-          [updatedProperty]: recap.at,
+          ...times,
         },
       }).id;
     };

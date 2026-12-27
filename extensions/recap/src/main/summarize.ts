@@ -1,3 +1,5 @@
+import { homedir } from "node:os";
+import { basename } from "node:path";
 import { generateJson } from "@nox/ai/generate";
 import type { AgentRuntime } from "@nox/ai/runner";
 import { z } from "zod";
@@ -9,13 +11,14 @@ Rules:
 - One item per piece of work, at most 20 words, plain language, starting with the outcome or task. Merge threads about the same work.
 - Skip quick questions with no outcome worth remembering, and test or helper threads.
 - Order by importance. Never invent anything.
+- project: the thread's project when it names one. Otherwise infer it from the content, preferring a name from knownProjects. Use "Other" only for work that belongs to no project.
 - threadId is copied verbatim from the input.`;
 
 const doneInstructions = `You list what a person got done on one day. ${shared}
 
-Each thread has what the person asked and the last reply of that day. List only work with evidence in the reply or in a pull request merged that day that it was completed that day. An open pull request means the change is written but not merged: say so.
+Each thread has what the person asked and the last reply of that day. List only work with evidence in the reply or in a pull request merged that day that it was completed that day. An open pull request means the change is written but not merged: say so. Leave out anything unfinished: work your own wording would call started, not finished, still failing or awaiting someone.
 
-Reply with only a JSON object: {"done":[{"threadId":string,"text":string}]}`;
+Reply with only a JSON object: {"done":[{"threadId":string,"project":string,"text":string}]}`;
 
 const nowInstructions = `You list where a person's work stands now. ${shared}
 
@@ -25,34 +28,75 @@ Return two lists:
 
 A thread may appear in both lists only for different pieces of work.
 
-Reply with only a JSON object: {"working":[{"threadId":string,"text":string}],"planned":[...]}`;
+Reply with only a JSON object: {"working":[{"threadId":string,"project":string,"text":string}],"planned":[...]}`;
 
-const items = z.array(z.object({ threadId: z.string(), text: z.string() }));
+const items = z.array(z.object({ threadId: z.string(), project: z.string(), text: z.string() }));
 
 type Options = { model: string; signal: AbortSignal; runtime: AgentRuntime };
+
+/** Short ids for the model, which garbles long ones. */
+const shorten = (threads: ChatThread[]) =>
+  threads.map((thread, index) => ({ ...thread, id: `t${index + 1}` }));
+
+/** `generateJson`, tried twice: a reply now and then isn't the JSON asked for. */
+async function ask<T>(
+  system: string,
+  input: unknown,
+  schema: z.ZodType<T>,
+  effort: "low" | "medium",
+  options: Options,
+): Promise<T> {
+  const request = { system, prompt: JSON.stringify(input), model: options.model, effort };
+  try {
+    return (await generateJson(request, schema, options)).value;
+  } catch (error) {
+    if (options.signal.aborted) throw error;
+    return (await generateJson(request, schema, options)).value;
+  }
+}
+
+/** Spelling-independent key; empty for names that don't say what the work is. */
+const projectKey = (name: string) => {
+  const key = name.toLowerCase().split("/").pop()!.replace(/[-_\s]+/g, " ").trim();
+  // The home folder is a T3 project too, named after the user.
+  return ["no project", "other", "", homeName].includes(key) ? "" : key;
+};
+const homeName = basename(homedir()).toLowerCase();
+
+const knownProjects = (threads: ChatThread[]) => [
+  ...new Set(threads.map((thread) => thread.project).filter(projectKey)),
+];
 
 /** A Markdown list with one group per project, in the model's order of importance. */
 function list(entries: z.infer<typeof items>, threads: ChatThread[]) {
   const byId = new Map(threads.map((thread) => [thread.id, thread]));
+  const names = new Map(
+    knownProjects([...threads].sort((a, b) => Number(a.machine === "this Mac") - Number(b.machine === "this Mac"))).map((name) => [
+      projectKey(name),
+      name,
+    ]),
+  );
   const projects = new Map<string, string[]>();
   for (const item of entries) {
     const thread = byId.get(item.threadId);
     if (!thread) continue;
-    const project = !thread.project || thread.project === "No project" ? "Other" : thread.project;
+    const key = projectKey(thread.project) || projectKey(item.project);
+    if (key && !names.has(key)) names.set(key, item.project);
     const machine = thread.machine === "this Mac" ? "" : ` *(${thread.machine})*`;
-    const lines = projects.get(project) ?? [];
+    const lines = projects.get(key) ?? [];
     lines.push(`  - ${item.text.replace(/\s+/g, " ").trim()}${machine}`);
-    projects.set(project, lines);
+    projects.set(key, lines);
   }
   // "Other" goes last.
   return [...projects]
-    .sort(([a], [b]) => Number(a === "Other") - Number(b === "Other"))
-    .map(([project, lines]) => `- **${project}**\n${lines.join("\n")}`)
+    .sort(([a], [b]) => Number(!a) - Number(!b))
+    .map(([key, lines]) => `- **${names.get(key)?.replace(/[-_]+/g, " ") ?? "Other"}**\n${lines.join("\n")}`)
     .join("\n");
 }
 
 /** What got done on `date`, as a Markdown list. */
-export async function summarizeDay(date: string, threads: ChatThread[], options: Options) {
+export async function summarizeDay(date: string, all: ChatThread[], options: Options) {
+  const threads = shorten(all.filter((thread) => thread.days.some((day) => day.date === date)));
   const input = threads.flatMap(({ id, project, title, status, days, pullRequests }) => {
     const day = days.find((entry) => entry.date === date);
     if (!day) return [];
@@ -62,21 +106,19 @@ export async function summarizeDay(date: string, threads: ChatThread[], options:
     return [{ id, project, title, ...latest, asked, reply, pullRequests }];
   });
   if (!input.length) return "Nothing finished.";
-  const { value } = await generateJson(
-    {
-      system: doneInstructions,
-      prompt: JSON.stringify({ date, threads: input }),
-      model: options.model,
-      effort: "low",
-    },
+  const value = await ask(
+    doneInstructions,
+    { date, knownProjects: knownProjects(all), threads: input },
     z.object({ done: items }),
+    "low",
     options,
   );
   return list(value.done, threads) || "Nothing finished.";
 }
 
 /** The "Working on" and "Planned" sections. */
-export async function summarizeNow(today: string, threads: ChatThread[], options: Options) {
+export async function summarizeNow(today: string, all: ChatThread[], options: Options) {
+  const threads = shorten(all);
   const input = threads.map(({ days, lastAt, machine, ...thread }) => {
     // A settled thread only matters for plans the person mentioned in it.
     const closed = thread.settled && !thread.snoozedUntil;
@@ -88,18 +130,15 @@ export async function summarizeNow(today: string, threads: ChatThread[], options
       openSteps: closed ? [] : thread.openSteps,
     };
   });
-  const { value } = input.length
-    ? await generateJson(
-        {
-          system: nowInstructions,
-          prompt: JSON.stringify({ today, threads: input }),
-          model: options.model,
-          effort: "medium",
-        },
+  const value = input.length
+    ? await ask(
+        nowInstructions,
+        { today, knownProjects: knownProjects(all), threads: input },
         z.object({ working: items, planned: items }),
+        "medium",
         options,
       )
-    : { value: { working: [], planned: [] } };
+    : { working: [], planned: [] };
   return `## Working on\n\n${list(value.working, threads) || "Nothing open."}\n\n## Planned\n\n${
     list(value.planned, threads) || "Nothing planned."
   }`;

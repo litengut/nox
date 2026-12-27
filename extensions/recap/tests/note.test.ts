@@ -7,6 +7,7 @@ const recap = (days: Record<string, string>, time: string): Recap => ({
   now: "## Working on\n\n- w\n\n## Planned\n\n- p",
   days: Object.entries(days).map(([date, markdown]) => ({ date, markdown })),
   footer: `*Updated ${time}.*`,
+  missing: [],
 });
 
 describe("mergeRecap", () => {
@@ -20,6 +21,17 @@ describe("mergeRecap", () => {
     ]);
     expect(next).toContain("## Sunday, 2026-12-27");
     expect(next.match(/^## Working on$/gm)).toHaveLength(1);
+  });
+
+  it("keeps the items of a machine that could not be read", () => {
+    const first = mergeRecap(
+      "",
+      recap({ "2026-12-26": "- **a**\n  - mac\n  - remote *(arx)*\n- **b**\n  - only *(arx)*" }, "1"),
+    );
+    const next = mergeRecap(first, { ...recap({ "2026-12-26": "- **a**\n  - new" }, "2"), missing: ["arx"] });
+    expect(daysIn(next).get("2026-12-26")).toBe(
+      "- **a**\n  - new\n  - remote *(arx)*\n- **b**\n  - only *(arx)*",
+    );
   });
 
   it("keeps the user's text around the block", () => {

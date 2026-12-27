@@ -28,10 +28,10 @@ In **Settings**, control **Automatic AI indexing** and **Automatic AI tagging** 
 
 Nox keeps one **Daily recap** note: **Working on** and **Planned** at the top, then what you got done, one section per day, each grouped by project. It reads your [T3 Code](https://t3.codes) chats, fills in the last week on its first run and updates every hour while Nox is open. Older days stay in the note, as does text you add below it. **Update daily recap** in the command palette, or asking the assistant, refreshes it right away and rewrites the last week. Your messages and the last reply of each recent chat are sent to the configured AI provider. Tool output is left out. Turn the extension off under **Settings → Extensions** to stop it.
 
-To include other machines or change the model, add `recap.json` to the app's data folder (`~/Library/Application Support/Itonox` on macOS). Each host needs passwordless SSH and `sqlite3`.
+To include other machines or change the model, add `recap.json` to the app's data folder (`~/Library/Application Support/Itonox` on macOS). Each host needs passwordless SSH and `sqlite3`. While a host is unreachable its earlier items stay in the note, and they are filled in once it answers again. On macOS, allow Nox under **System Settings → Privacy & Security → Local Network** to reach machines at home.
 
 ```json
-{ "sshHosts": ["me@server"], "notCovered": ["Work PC"], "model": "claude-sonnet-5-5" }
+{ "sshHosts": [{ "name": "server", "ssh": "me@server" }], "notCovered": ["Work PC"], "model": "claude-sonnet-5-5" }
 ```
 
 ## Finding help from the agent
