@@ -191,6 +191,8 @@ function buildElectronBuilderConfig(options: CliOptions, electronVersion: string
       target: options.target === "dmg" ? ["dmg", "zip"] : [options.target],
       ...(options.signed ? {} : { identity: null }),
     };
+    // Sign for this machine, so macOS keeps the app's permissions across builds.
+    if (!options.signed) config.afterPack = join(appRoot, "scripts/signLocalMac.mjs");
   } else if (options.platform === "linux") {
     config.linux = {
       icon: "assets/icon.png",

@@ -46,7 +46,7 @@ bun run dev
 | `bun run dev` | Opens the app and reloads it as you edit the code |
 | `bun run build` | Builds the app without opening it |
 | `bun run start` | Opens the last build |
-| `bun run dist:desktop:app` | Packages a macOS app |
+| `bun run dist:desktop:app` | Packages a macOS app, signed with your Apple Development certificate if you have one |
 | `bun run demo` | Serves the [web demo](apps/demo/README.md) at `http://127.0.0.1:5180` |
 | `bun run typecheck` | Checks types in the desktop app |
 | `bun run lint:nox` | Lints Nox's own code and checks package boundaries |
