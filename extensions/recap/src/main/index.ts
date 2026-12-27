@@ -129,14 +129,32 @@ export const recapMainExtension = defineMainExtension({
   id: "recap",
   activateMain(ext) {
     let running: Promise<Recap | null> | undefined;
+    const logged = async (asked: RecapRequest) => {
+      const start = Date.now();
+      const took = () => `${Math.round((Date.now() - start) / 1000)}s`;
+      ext.log.info("Daily recap started");
+      try {
+        const recap = await buildRecap({
+          request: asked,
+          userData: ext.userData,
+          cwd: ext.workingDirectory,
+          packaged: ext.packaged,
+          signal: AbortSignal.timeout(8 * 60_000),
+        });
+        if (!recap) ext.log.info(`Daily recap: nothing new (${took()})`);
+        else
+          ext.log.info(
+            `Daily recap: wrote ${recap.days.length} day(s) in ${took()}` +
+              (recap.missing.length ? `, without ${recap.missing.join(", ")}` : ""),
+          );
+        return recap;
+      } catch (error) {
+        ext.log.error(`Daily recap failed after ${took()}`, error);
+        throw error;
+      }
+    };
     const run: RecapApi["run"] = (asked) =>
-      (running ??= buildRecap({
-        request: asked,
-        userData: ext.userData,
-        cwd: ext.workingDirectory,
-        packaged: ext.packaged,
-        signal: AbortSignal.timeout(8 * 60_000),
-      }).finally(() => (running = undefined)));
+      (running ??= logged(asked).finally(() => (running = undefined)));
     ext.handle("run", run);
   },
 });

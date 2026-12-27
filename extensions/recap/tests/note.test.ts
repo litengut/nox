@@ -49,6 +49,20 @@ describe("mergeRecap", () => {
     );
   });
 
+  it("moves a ticked item of an unreachable machine once", () => {
+    const now = "## Working on\n\n### a\n\n- [ ] remote *(arx)*\n\n## Planned\n\nNothing planned.";
+    const first = mergeRecap("", { ...recap({}, "1"), now });
+    const offline = (day: string, time: string) => ({
+      ...recap({ [day]: "Nothing finished." }, time),
+      today: day,
+      missing: ["arx"],
+    });
+    const next = mergeRecap(first.replace("- [ ] remote", "- [x] remote"), offline("2026-12-27", "2"));
+    const after = mergeRecap(next, offline("2026-12-28", "3"));
+    expect(after.match(/remote/g)).toHaveLength(1);
+    expect(daysIn(after).get("2026-12-27")).toContain("remote *(arx)* *(ticked by you)*");
+  });
+
   it("keeps the user's text around the block", () => {
     const first = `intro\n\n${mergeRecap("", recap({}, "1"))}\n## Mine\n\nkeep`;
     const next = mergeRecap(first, recap({}, "2"));

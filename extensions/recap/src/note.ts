@@ -34,6 +34,13 @@ function groups(list: string) {
   return result;
 }
 
+/** An open list without the items the user ticked. */
+const unticked = (list: string) =>
+  list
+    .split("\n")
+    .filter((line) => !line.startsWith("- [x] "))
+    .join("\n");
+
 /** `next`, plus the items of `old` that came from a machine in `missing`. */
 function keep(old: string, next: string, missing: string[]) {
   const all = groups(next);
@@ -101,7 +108,7 @@ export function mergeRecap(text: string, { today, now, days, footer, missing }: 
   const ticked = newlyTicked(old);
   if (ticked) all.set(today, keep(ticked, all.get(today) ?? "", [tickedMark]));
   const [working, planned] = ["Working on", "Planned"].map((title) =>
-    keep(section(old, title), section(now, title), missing),
+    keep(unticked(section(old, title)), section(now, title), missing),
   );
   const sorted = [...all].sort(([a], [b]) => b.localeCompare(a));
   const next = [

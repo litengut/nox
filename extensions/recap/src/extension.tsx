@@ -15,6 +15,7 @@ const updatedProperty = "recap:updated";
 const completeProperty = "recap:complete";
 
 const hour = 60 * 60_000;
+const retryAfter = 5 * 60_000;
 
 export const recapExtension = defineExtension({
   id: "recap",
@@ -94,7 +95,13 @@ export const recapExtension = defineExtension({
     let checked = 0;
     const update = (force: boolean) => {
       checked = Date.now();
-      return (running ??= write(force).finally(() => (running = undefined)));
+      return (running ??= write(force)
+        .catch((error) => {
+          // Try again soon instead of in an hour.
+          checked = Date.now() - hour + retryAfter;
+          throw error;
+        })
+        .finally(() => (running = undefined)));
     };
 
     // Checks every minute, so it also runs soon after launch and after sleep.
