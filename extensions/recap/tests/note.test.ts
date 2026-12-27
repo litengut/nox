@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { daysIn, mergeRecap } from "../src/note";
+import { daysIn, finishedIn, mergeRecap } from "../src/note";
 import type { Recap } from "../src/types";
 
 const recap = (days: Record<string, string>, time: string): Recap => ({
   at: "",
+  today: "2026-12-27",
   now: "## Working on\n\n- w\n\n## Planned\n\n- p",
   days: Object.entries(days).map(([date, markdown]) => ({ date, markdown })),
   footer: `*Updated ${time}.*`,
@@ -34,9 +35,18 @@ describe("mergeRecap", () => {
     );
   });
 
-  it("counts items per project in the overview", () => {
-    const note = mergeRecap("", recap({ "2026-12-27": "### a\n\n- one\n- two" }, "1"));
-    expect(note).toContain("| a |  |  | 2 |");
+  it("moves a ticked open item to today and keeps it", () => {
+    const first = mergeRecap("", {
+      ...recap({}, "1"),
+      now: "## Working on\n\n### a\n\n- [ ] ship it\n\n## Planned\n\nNothing planned.",
+    });
+    const ticked = first.replace("- [ ] ship it", "- [x] ship it");
+    expect(finishedIn(ticked)).toEqual(["ship it"]);
+    const next = mergeRecap(ticked, recap({ "2026-12-27": "Nothing finished." }, "2"));
+    const after = mergeRecap(next, recap({ "2026-12-27": "### a\n\n- [x] other" }, "3"));
+    expect(daysIn(after).get("2026-12-27")).toBe(
+      "### a\n\n- [x] other\n- [x] ship it *(ticked by you)*",
+    );
   });
 
   it("keeps the user's text around the block", () => {

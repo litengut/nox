@@ -1,6 +1,8 @@
 export type RecapRequest = {
   /** The days the note already has a section for. */
   days: string[];
+  /** Items the user ticked off themselves. */
+  finished: string[];
   /** When the note was last written, and last written with every machine read. ISO. */
   updatedAt?: string;
   completeAt?: string;
@@ -11,6 +13,8 @@ export type RecapRequest = {
 export type Recap = {
   /** When the chats were read, ISO. */
   at: string;
+  /** The local calendar day of `at`. */
+  today: string;
   /** The "Working on" and "Planned" sections. */
   now: string;
   /** What was done, per local calendar day (`YYYY-MM-DD`). */

@@ -29,6 +29,8 @@ Return two lists:
 
 A thread may appear in both lists only for different pieces of work.
 
+Never list work named under "finished": the person ticked it off.
+
 Set needsUser true on a working item that is stuck until the person does or decides something.
 
 Reply with only a JSON object: {"working":[{"threadId":string,"project":string,"text":string,"needsUser":boolean}],"planned":[...]}`;
@@ -87,7 +89,7 @@ function linkPulls(text: string, thread: ChatThread, threads: ChatThread[]) {
 }
 
 /** Markdown with one heading and list per project, in the model's order of importance. */
-function list(entries: z.infer<typeof items>, threads: ChatThread[]) {
+function list(entries: z.infer<typeof items>, threads: ChatThread[], box: " " | "x") {
   const byId = new Map(threads.map((thread) => [thread.id, thread]));
   const names = new Map(
     knownProjects([...threads].sort((a, b) => Number(a.machine === "this Mac") - Number(b.machine === "this Mac"))).map((name) => [
@@ -104,7 +106,7 @@ function list(entries: z.infer<typeof items>, threads: ChatThread[]) {
     const machine = thread.machine === "this Mac" ? "" : ` *(${thread.machine})*`;
     const lines = projects.get(key) ?? [];
     const need = item.needsUser ? "==needs you== " : "";
-    lines.push(`- ${need}${linkPulls(item.text.replace(/\s+/g, " ").trim(), thread, threads)}${machine}`);
+    lines.push(`- [${box}] ${need}${linkPulls(item.text.replace(/\s+/g, " ").trim(), thread, threads)}${machine}`);
     projects.set(key, lines);
   }
   // "Other" goes last.
@@ -136,11 +138,16 @@ export async function summarizeDay(date: string, all: ChatThread[], options: Opt
     "low",
     options,
   );
-  return list(value.done, threads) || "Nothing finished.";
+  return list(value.done, threads, "x") || "Nothing finished.";
 }
 
 /** The "Working on" and "Planned" sections. */
-export async function summarizeNow(today: string, all: ChatThread[], options: Options) {
+export async function summarizeNow(
+  today: string,
+  all: ChatThread[],
+  finished: string[],
+  options: Options,
+) {
   const threads = shorten(all);
   const input = threads.map(({ days, lastAt, machine, ...thread }) => {
     // A settled thread only matters for plans the person mentioned in it.
@@ -156,13 +163,13 @@ export async function summarizeNow(today: string, all: ChatThread[], options: Op
   const value = input.length
     ? await ask(
         nowInstructions,
-        { today, knownProjects: knownProjects(all), threads: input },
+        { today, knownProjects: knownProjects(all), finished, threads: input },
         z.object({ working: items, planned: items }),
         "medium",
         options,
       )
     : { working: [], planned: [] };
-  return `## Working on\n\n${list(value.working, threads) || "Nothing open."}\n\n## Planned\n\n${
-    list(value.planned, threads) || "Nothing planned."
+  return `## Working on\n\n${list(value.working, threads, " ") || "Nothing open."}\n\n## Planned\n\n${
+    list(value.planned, threads, " ") || "Nothing planned."
   }`;
 }

@@ -5,7 +5,7 @@ import { isKind } from "@nox/core/notes";
 import { ListChecks } from "lucide";
 import { z } from "zod";
 import { recapApi } from "./client";
-import { daysIn, mergeRecap } from "./note";
+import { daysIn, finishedIn, mergeRecap } from "./note";
 
 /** Marks the recap note, so every run updates it instead of adding one. */
 const logProperty = "recap:log";
@@ -54,6 +54,7 @@ export const recapExtension = defineExtension({
       };
       const recap = await recapApi.invoke("run", {
         days: before && isKind(before, "markdown") ? [...daysIn(before.text).keys()] : [],
+        finished: before && isKind(before, "markdown") ? finishedIn(before.text) : [],
         updatedAt: time(updatedProperty),
         completeAt: time(completeProperty),
         force,

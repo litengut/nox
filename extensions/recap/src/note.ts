@@ -62,44 +62,49 @@ const section = (markdown: string, title: string) =>
     .trim()
     .replace(/\n+---$/, "") ?? "";
 
-/** Items per project: open, planned and done, as a table. */
-function overview(working: string, planned: string, days: Iterable<string>) {
-  const rows = new Map<string, number[]>();
-  [[working], [planned], [...days]].forEach((lists, column) => {
-    for (const [heading, lines] of lists.flatMap((list) => [...groups(list)])) {
-      const project = heading.replace(/^### /, "");
-      const counts = rows.get(project) ?? [0, 0, 0];
-      counts[column] += lines.length;
-      rows.set(project, counts);
-    }
-  });
-  if (!rows.size) return "Nothing yet.";
-  const sorted = [...rows].sort(
-    ([a, x], [b, y]) =>
-      Number(a === "Other") - Number(b === "Other") || y[0] - x[0] || y[2] - x[2],
-  );
-  return [
-    "| Project | Working on | Planned | Done |",
-    "| --- | --- | --- | --- |",
-    ...sorted.map(([project, counts]) => `| ${project} | ${counts.map((n) => n || "").join(" | ")} |`),
-  ].join("\n");
+/** Marks an item the user ticked off, so later runs keep it. */
+const tickedMark = "ticked by you";
+
+/** The items the user ticked under "Working on" and "Planned", as a grouped list. */
+function newlyTicked(generated: string) {
+  return ["Working on", "Planned"]
+    .flatMap((title) => [...groups(section(generated, title))])
+    .flatMap(([project, lines]) => {
+      const done = lines.filter((line) => line.startsWith("- [x] "));
+      return done.length
+        ? [`${project}\n\n${done.map((line) => `${line} *(${tickedMark})*`).join("\n")}`]
+        : [];
+    })
+    .join("\n\n");
+}
+
+/** Everything the user ticked off, which is not open work any more. */
+export function finishedIn(text: string): string[] {
+  const generated = block.exec(text)?.[0] ?? "";
+  return [...newlyTicked(generated).split("\n"), ...generated.split("\n")]
+    .filter((line) => line.startsWith("- [x] ") && line.endsWith(`*(${tickedMark})*`))
+    .map((line) => line.slice(6, -tickedMark.length - 4).trim())
+    .filter((line, index, all) => all.indexOf(line) === index);
 }
 
 /**
  * Writes `recap` into the note: the current work, then one section per day,
  * newest first. Older days, the user's text around the block and the items of
- * machines that could not be read this time stay.
+ * machines that could not be read this time stay. Open items the user ticked
+ * move to today.
  */
-export function mergeRecap(text: string, { now, days, footer, missing }: Recap): string {
+export function mergeRecap(text: string, { today, now, days, footer, missing }: Recap): string {
   const old = block.exec(text)?.[0] ?? "";
   const all = daysIn(text);
-  for (const { date, markdown } of days) all.set(date, keep(all.get(date) ?? "", markdown, missing));
+  for (const { date, markdown } of days)
+    all.set(date, keep(all.get(date) ?? "", markdown, [...missing, tickedMark]));
+  const ticked = newlyTicked(old);
+  if (ticked) all.set(today, keep(ticked, all.get(today) ?? "", [tickedMark]));
   const [working, planned] = ["Working on", "Planned"].map((title) =>
     keep(section(old, title), section(now, title), missing),
   );
   const sorted = [...all].sort(([a], [b]) => b.localeCompare(a));
   const next = [
-    `## Overview\n\n${overview(working, planned, all.values())}`,
     `## Working on\n\n${working}`,
     `## Planned\n\n${planned}`,
     "---",

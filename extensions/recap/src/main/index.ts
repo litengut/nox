@@ -34,6 +34,7 @@ async function readConfig(userData: string) {
 
 const request = z.object({
   days: z.array(z.string()),
+  finished: z.array(z.string()),
   updatedAt: z.string().optional(),
   completeAt: z.string().optional(),
   force: z.boolean(),
@@ -58,7 +59,7 @@ export async function buildRecap(options: {
   signal: AbortSignal;
 }): Promise<Recap | null> {
   const { userData, cwd, packaged, signal } = options;
-  const { days: present, updatedAt, completeAt, force } = request.parse(options.request);
+  const { days: present, finished, updatedAt, completeAt, force } = request.parse(options.request);
   const { sshHosts, notCovered, model } = await readConfig(userData);
   const now = new Date();
   const week = lastWeek(now);
@@ -98,7 +99,7 @@ export async function buildRecap(options: {
   threads.sort((a, b) => Number(a.settled) - Number(b.settled) || b.lastAt.localeCompare(a.lastAt));
   const recent = threads.slice(0, 300);
   const run = { model, signal, runtime: { cwd, packaged } };
-  const current = summarizeNow(today, recent, run);
+  const current = summarizeNow(today, recent, finished, run);
   const days: Recap["days"] = [];
   // A few days at a time: the first run writes the whole week.
   for (let offset = 0; offset < dates.length; offset += 3) {
@@ -120,7 +121,7 @@ export async function buildRecap(options: {
   ]
     .filter(Boolean)
     .join(" ");
-  return { at: now.toISOString(), now: await current, days, footer: `*${footer}*`, missing };
+  return { at: now.toISOString(), today, now: await current, days, footer: `*${footer}*`, missing };
 }
 
 /** Daily recap's main-process handlers on `ext:recap:<method>`. */
