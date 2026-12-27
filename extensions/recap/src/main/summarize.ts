@@ -11,6 +11,7 @@ Rules:
 - One item per piece of work, at most 20 words, plain language, starting with the outcome or task. Merge threads about the same work.
 - Skip quick questions with no outcome worth remembering, and test or helper threads.
 - Order by importance. Never invent anything.
+- Write pull requests as #12. Wrap commands, file names and branch names in backticks.
 - project: the thread's project when it names one. Otherwise infer it from the content, preferring a name from knownProjects. Use "Other" only for work that belongs to no project.
 - threadId is copied verbatim from the input.`;
 
@@ -28,9 +29,16 @@ Return two lists:
 
 A thread may appear in both lists only for different pieces of work.
 
-Reply with only a JSON object: {"working":[{"threadId":string,"project":string,"text":string}],"planned":[...]}`;
+Set needsUser true on a working item that is stuck until the person does or decides something.
 
-const items = z.array(z.object({ threadId: z.string(), project: z.string(), text: z.string() }));
+Reply with only a JSON object: {"working":[{"threadId":string,"project":string,"text":string,"needsUser":boolean}],"planned":[...]}`;
+
+const items = z.array(z.object({
+    threadId: z.string(),
+    project: z.string(),
+    text: z.string(),
+    needsUser: z.boolean().optional(),
+  }));
 
 type Options = { model: string; signal: AbortSignal; runtime: AgentRuntime };
 
@@ -67,7 +75,18 @@ const knownProjects = (threads: ChatThread[]) => [
   ...new Set(threads.map((thread) => thread.project).filter(projectKey)),
 ];
 
-/** A Markdown list with one group per project, in the model's order of importance. */
+/** Turns `#12` into a link to that pull request of the thread, else of its project. */
+function linkPulls(text: string, thread: ChatThread, threads: ChatThread[]) {
+  const near = [thread, ...threads.filter((other) => other.project === thread.project)];
+  return text.replace(/#(\d+)\b/g, (mention, number) => {
+    const pull = near
+      .flatMap((entry) => entry.pullRequests)
+      .find((entry) => entry.url && entry.number === Number(number));
+    return pull ? `[${mention}](${pull.url})` : mention;
+  });
+}
+
+/** Markdown with one heading and list per project, in the model's order of importance. */
 function list(entries: z.infer<typeof items>, threads: ChatThread[]) {
   const byId = new Map(threads.map((thread) => [thread.id, thread]));
   const names = new Map(
@@ -84,14 +103,18 @@ function list(entries: z.infer<typeof items>, threads: ChatThread[]) {
     if (key && !names.has(key)) names.set(key, item.project);
     const machine = thread.machine === "this Mac" ? "" : ` *(${thread.machine})*`;
     const lines = projects.get(key) ?? [];
-    lines.push(`  - ${item.text.replace(/\s+/g, " ").trim()}${machine}`);
+    const need = item.needsUser ? "==needs you== " : "";
+    lines.push(`- ${need}${linkPulls(item.text.replace(/\s+/g, " ").trim(), thread, threads)}${machine}`);
     projects.set(key, lines);
   }
   // "Other" goes last.
   return [...projects]
     .sort(([a], [b]) => Number(!a) - Number(!b))
-    .map(([key, lines]) => `- **${names.get(key)?.replace(/[-_]+/g, " ") ?? "Other"}**\n${lines.join("\n")}`)
-    .join("\n");
+    .map(
+      ([key, lines]) =>
+        `### ${names.get(key)?.replace(/[-_]+/g, " ") ?? "Other"}\n\n${lines.join("\n")}`,
+    )
+    .join("\n\n");
 }
 
 /** What got done on `date`, as a Markdown list. */

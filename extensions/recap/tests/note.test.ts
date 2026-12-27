@@ -26,12 +26,17 @@ describe("mergeRecap", () => {
   it("keeps the items of a machine that could not be read", () => {
     const first = mergeRecap(
       "",
-      recap({ "2026-12-26": "- **a**\n  - mac\n  - remote *(arx)*\n- **b**\n  - only *(arx)*" }, "1"),
+      recap({ "2026-12-26": "### a\n\n- mac\n- remote *(arx)*\n\n### b\n\n- only *(arx)*" }, "1"),
     );
-    const next = mergeRecap(first, { ...recap({ "2026-12-26": "- **a**\n  - new" }, "2"), missing: ["arx"] });
+    const next = mergeRecap(first, { ...recap({ "2026-12-26": "### a\n\n- new" }, "2"), missing: ["arx"] });
     expect(daysIn(next).get("2026-12-26")).toBe(
-      "- **a**\n  - new\n  - remote *(arx)*\n- **b**\n  - only *(arx)*",
+      "### a\n\n- new\n- remote *(arx)*\n\n### b\n\n- only *(arx)*",
     );
+  });
+
+  it("counts items per project in the overview", () => {
+    const note = mergeRecap("", recap({ "2026-12-27": "### a\n\n- one\n- two" }, "1"));
+    expect(note).toContain("| a |  |  | 2 |");
   });
 
   it("keeps the user's text around the block", () => {

@@ -12,7 +12,7 @@ export type ChatThread = {
   status: string;
   settled: boolean;
   snoozedUntil?: string;
-  pullRequests: { label: string; mergedDay?: string }[];
+  pullRequests: { number: number; url?: string; label: string; mergedDay?: string }[];
   /** The days of the last week with messages, oldest first. */
   days: { date: string; asked: string[]; reply: string }[];
   openSteps: string[];
@@ -136,7 +136,7 @@ export async function collectThreads(options: {
     for (const { date, text } of parse<{ date: string; text: string | null }[]>(row.replies, []))
       day(date).reply = clip(text ?? "");
     const pullRequests = parse<
-      { number: number; snapshot?: { state?: string; title?: string; mergedAt?: string | null } }[]
+      { number: number; url?: string; snapshot?: { state?: string; title?: string; mergedAt?: string | null } }[]
     >(row.pullRequests, []);
     const plan = parse<{ steps?: { text?: string; status?: string }[] }>(row.plan, {});
     return {
@@ -148,7 +148,9 @@ export async function collectThreads(options: {
       settled:
         row.settledOverride === "settled" || (!!row.settledAt && row.settledOverride !== "active"),
       ...(row.snoozedUntil && { snoozedUntil: row.snoozedUntil }),
-      pullRequests: pullRequests.map(({ number, snapshot }) => ({
+      pullRequests: pullRequests.map(({ number, url, snapshot }) => ({
+        number,
+        ...(url && { url }),
         label: `#${number} ${snapshot?.state ?? "unknown"} ${snapshot?.title ?? ""}`,
         ...(snapshot?.mergedAt && { mergedDay: dayOf(snapshot.mergedAt) }),
       })),
