@@ -18,7 +18,7 @@ const desktopSections = new Set(["storage", "claude"]);
 
 /**
  * The extensions of the desktop app (packages/nox/src/extensions.ts) that work
- * in a browser. Git, Instagram, Map, OneNote and Publishing need its main process.
+ * in a browser. Daily recap, Git, Instagram, Map, OneNote and Publishing need its main process.
  */
 export const extensions = checkExtensions([
   workbenchExtension,

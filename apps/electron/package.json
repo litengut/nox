@@ -32,6 +32,7 @@
     "@nox/ext-onenote": "0.1.0",
     "@nox/ext-pdf": "0.1.0",
     "@nox/ext-publishing": "0.1.0",
+    "@nox/ext-recap": "0.1.0",
     "@nox/host": "0.1.0",
     "@solidjs/babel-plugin": "2.0.4",
     "date-fns": "4.1.0",

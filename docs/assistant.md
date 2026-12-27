@@ -24,6 +24,16 @@ The assistant uses Nox tools. It can read and modify notes, change settings, man
 
 In **Settings**, control **Automatic AI indexing** and **Automatic AI tagging** separately. Indexing can produce a description, summary and search terms and can name untitled notes. It starts about 12 seconds after you stop editing. Automatic tagging can add up to four tags at a time. It prefers tags you already use and doesn't add back one you removed. Use **Index and summarize notes with Claude** for a batch or **Regenerate AI summary and tags** on one note. Check **Show AI activity** for background work.
 
+## Daily recap
+
+Nox keeps one **Daily recap** note: **Working on** and **Planned** at the top, then what you got done, one section per day, each grouped by project. It reads your [T3 Code](https://t3.codes) chats, fills in the last week on its first run and updates every hour while Nox is open. Older days stay in the note, as does text you add below it. **Update daily recap** in the command palette, or asking the assistant, refreshes it right away and rewrites the last week. Your messages and the last reply of each recent chat are sent to the configured AI provider. Tool output is left out. Turn the extension off under **Settings → Extensions** to stop it.
+
+To include other machines or change the model, add `recap.json` to the app's data folder (`~/Library/Application Support/Itonox` on macOS). Each host needs passwordless SSH and `sqlite3`.
+
+```json
+{ "sshHosts": ["me@server"], "notCovered": ["Work PC"], "model": "claude-sonnet-5-5" }
+```
+
 ## Finding help from the agent
 
 The built-in agent can read this [handbook](README.md) without opening or editing a note. These tool inputs are for the agent. In chat, just ask the question.

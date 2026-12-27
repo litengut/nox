@@ -15,6 +15,7 @@ import { instagramExtension } from "@nox/ext-instagram/extension";
 import { mapExtension } from "@nox/ext-map/extension";
 import { oneNoteExtension } from "@nox/ext-onenote/extension";
 import { pdfExtension } from "@nox/ext-pdf/extension";
+import { recapExtension } from "@nox/ext-recap/extension";
 
 /**
  * Every extension the app installs, in activation order: the one place the
@@ -39,6 +40,7 @@ export const extensions = checkExtensions([
   graphExtension,
   oneNoteExtension,
   pdfExtension,
+  recapExtension,
 ] as const);
 
 declare module "@nox/core/register" {

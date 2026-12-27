@@ -6,6 +6,7 @@ import { instagramMainExtension } from "@nox/ext-instagram/main";
 import { mapMainExtension } from "@nox/ext-map/main";
 import { oneNoteMainExtension } from "@nox/ext-onenote/main/service";
 import { pdfMainExtension } from "@nox/ext-pdf/main";
+import { recapMainExtension } from "@nox/ext-recap/main";
 
 /** The built-in extensions' main-process halves (see src/extensions.ts for the renderer). */
 export const builtinMainExtensions: readonly MainExtension[] = [
@@ -16,4 +17,5 @@ export const builtinMainExtensions: readonly MainExtension[] = [
   mapMainExtension,
   oneNoteMainExtension,
   pdfMainExtension,
+  recapMainExtension,
 ];

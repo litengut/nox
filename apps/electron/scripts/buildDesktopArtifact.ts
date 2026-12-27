@@ -184,6 +184,10 @@ function buildElectronBuilderConfig(options: CliOptions, electronVersion: string
     config.mac = {
       icon: "assets/icon.icns",
       category: "public.app-category.productivity",
+      // Daily recap and Git sync may reach machines on the home network.
+      extendInfo: {
+        NSLocalNetworkUsageDescription: "Nox reads chats from, and syncs with, computers on your network.",
+      },
       target: options.target === "dmg" ? ["dmg", "zip"] : [options.target],
       ...(options.signed ? {} : { identity: null }),
     };

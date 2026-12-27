@@ -71,6 +71,7 @@
         "@nox/ext-onenote": "0.1.0",
         "@nox/ext-pdf": "0.1.0",
         "@nox/ext-publishing": "0.1.0",
+        "@nox/ext-recap": "0.1.0",
         "@nox/host": "0.1.0",
         "@solidjs/babel-plugin": "2.0.4",
         "date-fns": "4.1.0",
@@ -206,6 +207,17 @@
         "solid-js": "2.0.5",
       },
     },
+    "extensions/recap": {
+      "name": "@nox/ext-recap",
+      "version": "0.1.0",
+      "dependencies": {
+        "@nox/ai": "0.1.0",
+        "@nox/core": "0.1.0",
+        "@nox/workspace": "0.1.0",
+        "lucide": "0.554.0",
+        "zod": "^4.1.13",
+      },
+    },
     "packages/common": {
       "name": "@excalidraw/common",
       "version": "0.18.0",
@@ -337,6 +349,7 @@
         "@nox/ext-onenote": "0.1.0",
         "@nox/ext-pdf": "0.1.0",
         "@nox/ext-publishing": "0.1.0",
+        "@nox/ext-recap": "0.1.0",
         "@nox/interactive": "0.1.0",
         "@nox/library": "0.1.0",
         "@nox/properties": "0.1.0",
@@ -1199,6 +1212,8 @@
     "@nox/ext-pdf": ["@nox/ext-pdf@workspace:extensions/pdf"],
 
     "@nox/ext-publishing": ["@nox/ext-publishing@workspace:extensions/publishing"],
+
+    "@nox/ext-recap": ["@nox/ext-recap@workspace:extensions/recap"],
 
     "@nox/host": ["@nox/host@workspace:packages/nox-host"],
 

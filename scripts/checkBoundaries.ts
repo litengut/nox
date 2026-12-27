@@ -36,6 +36,7 @@ const LAYERS: Record<string, number> = {
   "@nox/ext-instagram": 8,
   "@nox/ext-map": 8,
   "@nox/ext-publishing": 8,
+  "@nox/ext-recap": 8,
   "@nox/ext-onenote": 8,
   "@nox/store": 9,
   "@nox/app": 10,
