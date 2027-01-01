@@ -137,14 +137,7 @@ function summary(catalog: PropertyCatalog, note: Note) {
   };
 }
 
-/**
- * The agent's own tools as commands (`agent` set, hidden from the palette),
- * and the turn context agent-run commands receive. Tools act on the live app,
- * the same way the user's clicks do, so the agent can do anything the user can.
- * Contribute the commands through `points.commands`; other extensions
- * contribute theirs beside them.
- */
-export function createAgentTools(services: CoreServices) {
+function createHandlers(services: CoreServices, trackChat: boolean) {
   const notes = () => services.notes.latest();
   // They bring in Excalidraw, so they load with the first tool that needs them.
   let loadedCanvasTools: Promise<ReturnType<typeof createCanvasTools>> | undefined;
@@ -175,7 +168,7 @@ export function createAgentTools(services: CoreServices) {
       throw new Error("No note is open. Pass a noteId.");
     const note = notes().find((item) => item.id === target);
     if (!note) throw new Error("No note has that ID.");
-    services.chat.touchNote(note.id);
+    if (trackChat) services.chat.touchNote(note.id);
     return note;
   }
   function markdownNote(id?: string): NoteOf<"markdown"> {
@@ -721,7 +714,7 @@ export function createAgentTools(services: CoreServices) {
       );
       const created: Note = withValues(base, properties);
       services.notes.commit([created, ...notes()], "agent");
-      services.chat.touchNote(created.id);
+      if (trackChat) services.chat.touchNote(created.id);
       if (open) services.spaces.open({ type: "note", id: created.id }, { keep: true });
       return { id: created.id, title: noteTitle(created), opened: open };
     },
@@ -1213,6 +1206,20 @@ export function createAgentTools(services: CoreServices) {
     withProperties: (note, values) => withValues(note, values),
   });
 
+  return { handlers, turn };
+}
+
+/**
+ * The agent's own tools as commands (`agent` set, hidden from the palette),
+ * and the turn context agent-run commands receive. Tools act on the live app,
+ * the same way the user's clicks do, so the agent can do anything the user can.
+ * Contribute the commands through `points.commands`; other extensions
+ * contribute theirs beside them.
+ */
+export function createAgentTools(services: CoreServices) {
+  const { handlers, turn } = createHandlers(services, true);
+  // External reads and edits must never attach notes to a concurrent assistant chat.
+  const external = createHandlers(services, false).handlers;
   const commands: CommandSpec[] = coreToolNames.map(commandFor);
   return { commands, turn };
 
@@ -1226,8 +1233,9 @@ export function createAgentTools(services: CoreServices) {
       args: z.object(inputSchema),
       agent: { name, description, label, detail },
       // The bridge parsed the arguments with this tool's schema.
-      run(args: ToolArgs[T]) {
-        return handlers[name](args);
+      run(args: ToolArgs[T], ctx) {
+        const tools = ctx.source === "agent" && ctx.chatId === "external" ? external : handlers;
+        return tools[name](args);
       },
     };
   }

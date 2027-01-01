@@ -49,3 +49,30 @@ The built-in agent can read this [handbook](README.md) without opening or editin
 | `{"topic":"slider"}` | Installed UI SDK slider reference |
 
 For the agent, use `get_app_state` for current definitions, preferences and tabs. Use `search_notes` or `list_notes` to identify targets and `read_note` for their actual content. Read `read_interactive_note` diagnostics before repairing an interactive view. Look up available commands with `list_commands` before using `run_command`. Documentation describes features and examples. The live library determines which notes, components and options exist.
+
+## Connect T3 Code or another MCP client
+
+In the desktop app, open **Settings → External agents** and enable **Local MCP server**.
+Keep Nox open. The client must run on the same computer as Nox. A remote
+T3 Code environment cannot reach your Mac through its own loopback address.
+
+1. In T3 Code, add an HTTP MCP server named `nox` in the local environment.
+   Use `http://127.0.0.1:47831/mcp` and Streamable HTTP.
+2. Select **Copy token** in Nox. Use the token in the client's secret field
+   for the `Authorization` header with the prefix `Bearer ` (including the space).
+   If the client accepts an `mcpServers` JSON object, **Copy JSON config**
+   includes both the address and credentials. Keep that JSON out of source control.
+3. Reconnect the client and ask it to find a note by title and summarize it.
+   Check **Recent activity** for the tool name, time and result. Nox keeps
+   the last 30 calls in memory and omits arguments and note contents.
+
+Access starts read-only. Any client with the token can inspect workspace state,
+search the entire current library and read notes. **Allow changes** also enables
+the built-in editing, canvas, screenshot, navigation, export, indexing and
+preference tools. Changes affect the live library. Reconnect after changing
+permissions if your client caches its tool list.
+
+**Replace token** invalidates the shared token for every client. Turning the
+server off removes the saved token. Nox stores the token encrypted using
+the system keyring. If the server is offline, check the keyring and whether
+another Nox instance already occupies port 47831.

@@ -1,4 +1,7 @@
 /** @jsxImportSource @solidjs/web */
+import { nox } from "@nox/core/bridge";
+import { agentTools } from "@nox/core/commands";
+import { agentToolSpecs, callAgentTool } from "./bridge";
 import { Asterisk, Sparkles } from "lucide";
 import { lazy } from "solid-js";
 import { defineExtension, points } from "@nox/core/extensions";
@@ -44,5 +47,11 @@ export const agentExtension = defineExtension({
       singleton: true,
     });
     ext.provide("agent", { turn });
+    if (nox?.externalAgents) {
+      ext.track(nox.externalAgents.connect(
+        agentToolSpecs(agentTools(commands, ext.services.commands.holds)),
+        ({ chatId, name, args }) => callAgentTool(ext.services.commands, turn(chatId), name, args),
+      ));
+    }
   },
 });

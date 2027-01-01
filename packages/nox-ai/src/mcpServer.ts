@@ -76,20 +76,31 @@ export type LocalMcpServer = {
   close: () => Promise<void>;
 };
 
-/**
- * Starts a local-only stateless Streamable HTTP MCP server exposing the
- * app's agent tools on an ephemeral loopback port under a random secret path.
- */
+const readOnly = new Set(["get_app_state", "find_notes", "read_note"]);
+
+/** Internal sessions use a random URL. External clients authenticate on a stable path. */
 export async function startNoxMcpServer(
   call: CallTool,
   tools: readonly AgentToolSpec[],
+  external?: { port: number; token: string; write: boolean },
 ): Promise<LocalMcpServer> {
-  const secretPath = `/mcp/${randomUUID()}`;
+  if (external && !external.write) tools = tools.filter(({ name }) => readOnly.has(name));
+  const secretPath = external ? "/mcp" : `/mcp/${randomUUID()}`;
   const server = http.createServer(async (req, res) => {
     const pathname = req.url?.split("?")[0];
     if (pathname !== secretPath) {
       res.writeHead(404).end("Not Found");
       return;
+    }
+    if (external) {
+      if (req.headers.origin || req.headers.host !== `127.0.0.1:${req.socket.localPort}`) {
+        res.writeHead(403).end();
+        return;
+      }
+      if (req.headers.authorization !== `Bearer ${external.token}`) {
+        res.writeHead(401, { "WWW-Authenticate": "Bearer" }).end();
+        return;
+      }
     }
     const mcp = buildMcpServer(call, tools);
     const transport = new StreamableHTTPServerTransport({
@@ -122,7 +133,7 @@ export async function startNoxMcpServer(
 
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
-    server.listen(0, "127.0.0.1", () => {
+    server.listen(external?.port ?? 0, "127.0.0.1", () => {
       server.removeListener("error", reject);
       resolve();
     });

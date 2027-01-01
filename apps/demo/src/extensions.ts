@@ -14,7 +14,7 @@ import { workspaceExtension } from "@nox/workspace/extension";
 import { demoExtension } from "./demoExtension";
 
 /** Settings that only make sense with a notes folder or a signed-in assistant. */
-const desktopSections = new Set(["storage", "claude"]);
+const desktopSections = new Set(["storage", "claude", "external-agents"]);
 
 /**
  * The extensions of the desktop app (packages/nox/src/extensions.ts) that work

@@ -79,7 +79,20 @@ export interface ExtensionBridge {
   ) => () => void;
 }
 
+export type ExternalAction = "status" | "enable" | "disable" | "read" | "write" | "rotate" | "copy" | "config";
+export type ExternalStatus = {
+  enabled: boolean;
+  write: boolean;
+  url?: string;
+  error?: string;
+  activity: { name: string; time: number; ok: boolean }[];
+};
+
 export interface NoxBridge {
+  externalAgents?: {
+    connect(tools: import("@nox/agent").AgentToolSpec[], run: (call: ToolCall) => Promise<unknown>): () => void;
+    settings(action: ExternalAction): Promise<ExternalStatus>;
+  };
   load: () => Promise<Note[]>;
   migrateNotes: () => Promise<NoteMigrationResult>;
   save: (notes: Note[]) => Promise<void>;

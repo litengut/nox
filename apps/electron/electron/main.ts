@@ -9,6 +9,7 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import path from "node:path";
 import { createHost } from "@nox/host";
 import { builtinMainExtensions } from "./extensions";
+import { registerExternalAgents } from "./externalAgents";
 import { desktopPlatform, isAppFrame, registerIpc } from "./ipc";
 import { initLogging, registerLogIpc } from "./logger";
 import { handleProtocols, registerSchemes } from "./protocol";
@@ -55,6 +56,7 @@ if (!app.requestSingleInstanceLock()) {
   let pageWindow: BrowserWindow | undefined;
   /** The window opened last. `getAllWindows` also has the hidden one that moves old storage. */
   let appWindow: BrowserWindow | undefined;
+  registerExternalAgents(() => appWindow?.webContents);
 
   function openAppWindow() {
     appWindow = openWindow({ host, devOrigin, branch });

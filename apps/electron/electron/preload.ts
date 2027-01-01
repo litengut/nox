@@ -37,6 +37,20 @@ function subscribe<C extends EventChannel>(
 }
 
 const bridge: NoxBridge = {
+  externalAgents: {
+    connect(tools, run) {
+      const stop = listen<Parameters<typeof run>[0]>("external:call", async (call) => {
+        try {
+          ipcRenderer.send("external:reply", { id: call.id, result: await run(call) });
+        } catch (error) {
+          ipcRenderer.send("external:reply", { id: call.id, error: String(error) });
+        }
+      });
+      ipcRenderer.send("external:ready", tools);
+      return stop;
+    },
+    settings: (action) => ipcRenderer.invoke("external:settings", action),
+  },
   load: () => invoke("notes:load"),
   migrateNotes: () => invoke("notes:migrate"),
   save: (notes) => invoke("notes:save", notes),

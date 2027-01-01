@@ -1,4 +1,5 @@
 /** @jsxImportSource @solidjs/web */
+import { ExternalAgentsSection } from "./ExternalAgentsSection";
 import { nox } from "@nox/core/bridge";
 import { defineExtension, points, type SettingsSectionSpec, useServices } from "@nox/core/extensions";
 import { readableError } from "@nox/ui/errors";
@@ -11,6 +12,7 @@ import { card, fieldInput } from "@nox/ui/styles";
 import { Input } from "@ui-sdk/solid/input";
 import {
   Blocks,
+  Plug,
   EyeOff,
   Folder,
   MessageSquare,
@@ -326,6 +328,7 @@ export const appSettingsSections = [
     component: PropertiesSection,
   },
   { id: "claude", label: "Claude & AI", hint: "Indexing & tagging", description: "Let Claude describe and tag your notes in the background.", icon: MessageSquare, order: 400, component: ClaudeSection },
+  { id: "external-agents", label: "External agents", hint: "Local MCP server", description: "Connect T3 Code and other MCP clients on this computer.", icon: Plug, order: 450, component: ExternalAgentsSection },
   { id: "storage", label: "Notes folder", hint: "Where notes are saved", description: "Where your notes live on disk, and the app's logs.", icon: Folder, order: 900, component: StorageSection },
   { id: "extensions", label: "Extensions", hint: "Built-in features", description: "Turn built-in extensions on or off.", icon: Blocks, order: 1000, component: ExtensionsSection },
 ] satisfies SettingsSectionSpec[];
